@@ -1,0 +1,393 @@
+/* KALDRA Nordic editorial photography framing & Falu-ember accent system */
+:root {
+  --vermilion: #b83b28;
+}
+::selection {
+  color: var(--paper);
+  background: var(--vermilion);
+}
+
+/* Crisp full-bleed editorial photography inside clean rectangular plates */
+.photo {
+  overflow: hidden;
+  background: #e9e7df;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  padding: 0;
+}
+.photo-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background: linear-gradient(135deg, #e5e8e4, #d2d9d6);
+  color: var(--ink);
+  font: 500 13px/1.4 var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.engraving,
+.keepsake {
+  mix-blend-mode: normal;
+  color: var(--ink);
+}
+
+/* Keep shutters clipped for the morning reveal */
+.shutters {
+  overflow: hidden;
+  background: transparent;
+}
+.shutters .photo img {
+  padding: 0;
+}
+
+/* Crisp birch-paper editorial hero cover with wide architectural fjord cinema */
+header.clear {
+  background: transparent;
+  color: var(--ink);
+  border-color: transparent;
+}
+header.clear .mydays {
+  text-shadow: none;
+}
+header.clear .reserve {
+  background: var(--vermilion);
+  color: var(--paper);
+}
+header.clear .reserve:hover {
+  background: var(--sea);
+  color: var(--paper);
+}
+
+.cover {
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(86px, 10.5vh, 124px) var(--g) clamp(26px, 3.8vh, 42px);
+  height: 100svh;
+  min-height: 620px;
+}
+.cover:before {
+  display: none;
+}
+.cover h1 {
+  position: relative;
+  z-index: 2;
+  margin-top: 0;
+  width: min(29vw, 420px);
+  filter: none;
+}
+.cover .sun {
+  width: 21%;
+  margin-bottom: 3.5%;
+  color: var(--vermilion);
+}
+.cover h1 span {
+  color: var(--olive);
+  margin-top: 3%;
+}
+.cover .cinema {
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  width: min(92%, 1160px);
+  flex: 1 1 auto;
+  min-height: 220px;
+  max-height: 55svh;
+  margin: clamp(10px, 1.8vh, 22px) auto;
+  overflow: hidden;
+  background: var(--sea);
+}
+.cover .cinema img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  padding: 0;
+}
+.cover .edge {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  z-index: 2;
+  padding-top: 6px;
+}
+.cover .discover {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  color: var(--ink);
+}
+.cover .circle {
+  border-color: rgba(27, 42, 47, 0.35);
+  color: var(--ink);
+}
+.cover .circle:hover {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  color: var(--paper);
+}
+.cover .count i {
+  background: rgba(27, 42, 47, 0.24);
+}
+.cover .count i:before {
+  background: var(--vermilion);
+}
+.cover .transport:before {
+  background: rgba(27, 42, 47, 0.28);
+}
+
+/* Fjord Noon & Banners — crisp editorial composition without text over photo clutter */
+.noon,
+.banner {
+  background: #eceae3;
+  color: var(--ink);
+  height: auto;
+  min-height: 78svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 3vh, 38px);
+  padding: clamp(96px, 12vh, 148px) var(--g) clamp(58px, 8vh, 100px);
+}
+.noon:after,
+.banner:after {
+  display: none;
+}
+.noon > .photo,
+.banner > .photo {
+  position: relative;
+  inset: auto;
+  z-index: 0;
+  width: min(92%, 1080px);
+  height: clamp(240px, 46svh, 500px);
+  aspect-ratio: auto;
+  order: 2;
+}
+.noon > div,
+.banner > div {
+  position: relative;
+  z-index: 1;
+  order: 1;
+}
+.noon h2,
+.banner h1 {
+  font-size: clamp(54px, 7.6vw, 138px);
+  margin: 14px auto 12px;
+}
+
+/* Birch & Heather Grove section */
+.grove {
+  background: #e8ece6;
+}
+.grove figure {
+  min-height: 54svh;
+}
+.grove figure img {
+  padding: 0;
+}
+
+/* Evening Aperitif — warm hearth-birch dusk wash */
+.evening {
+  background: linear-gradient(180deg, #efe8dc, #e5d4be 62%, #d8bc9d);
+  color: #2b211a;
+}
+.evening .photo {
+  width: min(60%, 680px);
+  aspect-ratio: 1.35;
+  margin: 28px auto 22px;
+}
+
+/* Supper (deep fjord night #10242e with warm glowing photography) */
+.supper {
+  background: #10242e;
+}
+.supper .photo:first-child:after {
+  display: none;
+}
+.supper > .photo:last-child {
+  border: 6px solid #10242e;
+  box-shadow: 0 12px 32px rgba(5, 14, 20, 0.45);
+}
+
+/* Fjord pier club section */
+.club {
+  background: #eceae2;
+  color: var(--ink);
+  padding-inline: 5%;
+}
+.club .photo {
+  min-height: 460px;
+}
+
+/* Closing Starlight section */
+.closing {
+  background: #0c1f28;
+  color: var(--paper);
+  padding-top: clamp(48px, 7vh, 88px);
+}
+.closing > .photo {
+  height: clamp(280px, 48svh, 520px);
+  min-height: 260px;
+  width: min(92%, 1180px);
+  margin: 0 auto;
+}
+.closing > .photo:after {
+  display: none;
+}
+.goodnight {
+  position: relative;
+  inset: auto;
+  margin-top: clamp(24px, 4vh, 44px);
+  text-shadow: none;
+}
+.lastcall {
+  padding: 46px 7% 108px;
+}
+
+/* Interactive Estate Atlas SVG */
+.estate-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.atlas {
+  background: #ecebe4;
+}
+.atlas-svg-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+.atlas-svg-frame .estate-canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.afterDark .lanterns {
+  opacity: 0.9;
+}
+
+/* Rooms hero showcase */
+.roomshow {
+  color: var(--ink);
+  background: transparent;
+}
+.roomshow .openpic {
+  background: transparent;
+}
+.roomshow .openpic img {
+  padding: 0;
+}
+.roomshow > .row {
+  background: transparent;
+  color: var(--ink);
+}
+.roomshow .circle {
+  border-color: rgba(27, 42, 47, 0.35);
+  color: var(--ink);
+}
+.roomshow .circle:hover {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  color: var(--paper);
+}
+.roomshow .count i {
+  background: rgba(27, 42, 47, 0.24);
+}
+.roomshow .count i:before {
+  background: var(--vermilion);
+}
+
+/* Lightbox viewer on crisp archival birch paper */
+.viewer[open] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.viewer .circle {
+  border-color: rgba(27, 42, 47, 0.35);
+  color: var(--ink);
+}
+.viewer .circle:hover {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  color: var(--paper);
+}
+.viewer .count i {
+  background: rgba(27, 42, 47, 0.24);
+}
+
+.menu figure {
+  background: var(--sea);
+}
+.menu figure img {
+  padding: 0;
+  object-fit: cover;
+}
+.gallery figure {
+  background: #e9e7df;
+  border: none;
+}
+.gallery figure img {
+  padding: 0;
+}
+
+.retreat figure {
+  background: #e9e7df;
+  min-height: 52vh;
+}
+.guide > .photo {
+  aspect-ratio: 1.65;
+  max-height: 62svh;
+  width: min(86%, 1040px);
+}
+
+@media (max-width: 740px) {
+  .cover {
+    min-height: 560px;
+    padding-top: 84px;
+  }
+  .cover h1 {
+    width: min(68vw, 310px);
+  }
+  .cover .cinema {
+    max-height: 44svh;
+  }
+  .noon,
+  .banner {
+    min-height: 62svh;
+    padding-top: 96px;
+  }
+  .noon > .photo,
+  .banner > .photo {
+    height: 36svh;
+  }
+  .evening .photo {
+    width: 88%;
+  }
+  .club .photo {
+    min-height: 300px;
+  }
+  .supper > .photo:last-child {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 72%;
+    margin: 0 auto;
+  }
+}

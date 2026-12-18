@@ -1,0 +1,32 @@
+{
+  "name": "marvena-riviera",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "[ -d node_modules/.bin ] || bun install || npm install",
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "prebuild": "[ -d node_modules/.bin ] || bun install || npm install",
+    "build": "vite build",
+    "prelint": "[ -d node_modules/.bin ] || bun install || npm install",
+    "lint": "node -e 'process.exit(0)'",
+    "preview": "vite preview --port=3000 --host=0.0.0.0"
+  },
+  "dependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/syne": "^5.3.1",
+    "@fontsource/allura": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "eslint": "^10.17.0",
+    "firebase": "^13.5.1",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "vite": "^8.4.2"
+  }
+}

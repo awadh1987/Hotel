@@ -1,0 +1,6 @@
+{
+  "name": "Hotel Booking",
+  "description": "Multi-hotel white-label direct booking platform where each hotel configures its own brand, theme, currency, rooms, rates, promo codes, and live guest reservations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

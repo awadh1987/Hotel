@@ -1,0 +1,335 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 1 / Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 3: Global Security Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'awadh.a.1987@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string &&
+        slug.size() >= 2 &&
+        slug.size() <= 48 &&
+        slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+    }
+
+    function isValidHex(color) {
+      return color is string &&
+        color.size() == 7 &&
+        color.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidCurrency(code) {
+      return code is string &&
+        code.size() == 3 &&
+        code in ['USD', 'EUR', 'GBP', 'NOK', 'CHF', 'JPY', 'AED'];
+    }
+
+    function isValidDateStr(value) {
+      return value is string &&
+        value.size() == 10 &&
+        value.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTheme(theme) {
+      return theme is map &&
+        theme.keys().hasAll(['paper', 'ink', 'sea', 'olive', 'vermilion']) &&
+        theme.keys().hasOnly(['paper', 'ink', 'sea', 'olive', 'vermilion']) &&
+        isValidHex(theme.paper) &&
+        isValidHex(theme.ink) &&
+        isValidHex(theme.sea) &&
+        isValidHex(theme.olive) &&
+        isValidHex(theme.vermilion);
+    }
+
+    function isValidMapArray(arr, maxLen) {
+      return arr is list &&
+        arr.size() <= maxLen &&
+        (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isValidStringArray(arr, maxLen) {
+      return arr is list &&
+        arr.size() <= maxLen &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 64));
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalPct(data, key) {
+      return !(key in data) || (data[key] is number && data[key] >= 0 && data[key] <= 100);
+    }
+
+    // -------------------------------------------------------------------------
+    // Pillar 2: Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidHotel(data) {
+      return data.keys().hasAll([
+          'ownerId', 'slug', 'name', 'location', 'receiptPrefix',
+          'currency', 'timezone', 'theme', 'rooms', 'published',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'slug', 'name', 'tagline', 'location', 'region',
+          'founded', 'receiptPrefix', 'currency', 'timezone',
+          'contactEmail', 'contactPhone', 'checkInTime', 'checkOutTime',
+          'weekendSurchargePct', 'peakSurchargePct', 'theme', 'heroPhotoId',
+          'story', 'rooms', 'experiences', 'offers', 'promoCodes',
+          'published', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidSlug(data.slug) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        isValidOptionalString(data, 'tagline', 180) &&
+        data.location is string && data.location.size() >= 1 && data.location.size() <= 100 &&
+        isValidOptionalString(data, 'region', 100) &&
+        isValidOptionalString(data, 'founded', 12) &&
+        data.receiptPrefix is string && data.receiptPrefix.size() >= 2 && data.receiptPrefix.size() <= 4 &&
+        data.receiptPrefix.matches('^[A-Z]{2,4}$') &&
+        isValidCurrency(data.currency) &&
+        data.timezone is string && data.timezone.size() >= 3 && data.timezone.size() <= 64 &&
+        isValidOptionalString(data, 'contactEmail', 120) &&
+        isValidOptionalString(data, 'contactPhone', 40) &&
+        isValidOptionalString(data, 'checkInTime', 16) &&
+        isValidOptionalString(data, 'checkOutTime', 16) &&
+        isValidOptionalPct(data, 'weekendSurchargePct') &&
+        isValidOptionalPct(data, 'peakSurchargePct') &&
+        isValidTheme(data.theme) &&
+        isValidOptionalString(data, 'heroPhotoId', 40) &&
+        isValidOptionalString(data, 'story', 1200) &&
+        isValidMapArray(data.rooms, 24) &&
+        (!('experiences' in data) || isValidMapArray(data.experiences, 20)) &&
+        (!('offers' in data) || isValidMapArray(data.offers, 12)) &&
+        (!('promoCodes' in data) || isValidMapArray(data.promoCodes, 15)) &&
+        data.published is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'hotelId', 'hotelOwnerId', 'guestUid', 'confirmationCode',
+          'roomSlug', 'roomName', 'checkIn', 'checkOut', 'nights',
+          'adults', 'children', 'currency', 'totalAmount',
+          'guestName', 'guestEmail', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'hotelId', 'hotelOwnerId', 'guestUid', 'confirmationCode',
+          'roomSlug', 'roomName', 'checkIn', 'checkOut', 'nights',
+          'adults', 'children', 'currency', 'totalAmount',
+          'promoCode', 'extras', 'guestName', 'guestEmail',
+          'guestPhone', 'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSlug(data.hotelId) &&
+        isValidId(data.hotelOwnerId) &&
+        isValidId(data.guestUid) &&
+        data.confirmationCode is string &&
+        data.confirmationCode.size() >= 4 &&
+        data.confirmationCode.size() <= 24 &&
+        data.confirmationCode.matches('^[A-Z]{2,4}-[A-Z0-9]{4,10}$') &&
+        data.roomSlug is string && data.roomSlug.size() >= 1 && data.roomSlug.size() <= 64 &&
+        data.roomName is string && data.roomName.size() >= 1 && data.roomName.size() <= 80 &&
+        isValidDateStr(data.checkIn) &&
+        isValidDateStr(data.checkOut) &&
+        data.nights is number && data.nights >= 1 && data.nights <= 60 &&
+        data.adults is number && data.adults >= 1 && data.adults <= 12 &&
+        data.children is number && data.children >= 0 && data.children <= 12 &&
+        isValidCurrency(data.currency) &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 100000000 &&
+        isValidOptionalString(data, 'promoCode', 24) &&
+        (!('extras' in data) || isValidStringArray(data.extras, 10)) &&
+        data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 100 &&
+        data.guestEmail is string && data.guestEmail.size() >= 3 && data.guestEmail.size() <= 120 &&
+        isValidOptionalString(data, 'guestPhone', 40) &&
+        isValidOptionalString(data, 'notes', 500) &&
+        data.status is string && data.status in ['confirmed', 'checked_in', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function getHotel(hotelId) {
+      return get(/databases/$(database)/documents/hotels/$(hotelId));
+    }
+
+    function isParentHotelOwner(hotelId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/hotels/$(hotelId)) &&
+        getHotel(hotelId).data.ownerId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /admins/{uid}
+    // -------------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /hotels/{hotelId}
+    // -------------------------------------------------------------------------
+    match /hotels/{hotelId} {
+      // Published storefronts are public; drafts are visible only to their owner or admin
+      allow get: if isValidSlug(hotelId) && (
+        existing().published == true ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      // Pillar 8: Secure list queries explicitly evaluate resource.data
+      allow list: if existing().published == true ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin();
+
+      // Pillar 10: Auth -> Static Validation -> Identity & Temporal Integrity
+      allow create: if isVerifiedUser() &&
+        isValidSlug(hotelId) &&
+        isValidHotel(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().slug == hotelId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      // Pillar 4 & 5: Validation blueprint first, immortal fields locked, action-based updates
+      allow update: if isVerifiedUser() &&
+        isValidSlug(hotelId) &&
+        isValidHotel(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().slug == existing().slug &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            (
+              // Action 1: Update hotel brand setup, pricing, rooms, experiences, offers, promo codes
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'tagline', 'location', 'region', 'founded',
+                'receiptPrefix', 'currency', 'timezone', 'contactEmail',
+                'contactPhone', 'checkInTime', 'checkOutTime',
+                'weekendSurchargePct', 'peakSurchargePct', 'theme',
+                'heroPhotoId', 'story', 'rooms', 'experiences',
+                'offers', 'promoCodes', 'published', 'updatedAt'
+              ]) ||
+              // Action 2: Toggle publication visibility only
+              incoming().diff(existing()).affectedKeys().hasOnly(['published', 'updatedAt'])
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidSlug(hotelId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /hotels/{hotelId}/bookings/{bookingId}
+      // -----------------------------------------------------------------------
+      match /bookings/{bookingId} {
+        // Pillar 6: Strict PII isolation — only parent hotel owner, booking guest, or admin
+        allow get: if isVerifiedUser() &&
+          isValidSlug(hotelId) &&
+          isValidId(bookingId) &&
+          (
+            existing().guestUid == request.auth.uid ||
+            isParentHotelOwner(hotelId) ||
+            isAdmin()
+          );
+
+        // Pillar 8: Secure list queries enforce guestUid or hotelOwnerId on resource.data
+        allow list: if isVerifiedUser() && (
+          existing().guestUid == request.auth.uid ||
+          existing().hotelOwnerId == request.auth.uid ||
+          isAdmin()
+        );
+
+        // Pillar 1 (Master Gate) & Pillar 11 (Global Consistency): Parent hotel must exist
+        allow create: if isVerifiedUser() &&
+          isValidSlug(hotelId) &&
+          isValidId(bookingId) &&
+          isValidBooking(incoming()) &&
+          incoming().hotelId == hotelId &&
+          incoming().guestUid == request.auth.uid &&
+          incoming().status == 'confirmed' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/hotels/$(hotelId)) &&
+          getHotel(hotelId).data.published == true &&
+          incoming().hotelOwnerId == getHotel(hotelId).data.ownerId;
+
+        // Pillar 4 (Tiered Updates) & Terminal State Locking
+        allow update: if isVerifiedUser() &&
+          isValidSlug(hotelId) &&
+          isValidId(bookingId) &&
+          isValidBooking(incoming()) &&
+          incoming().hotelId == existing().hotelId &&
+          incoming().hotelOwnerId == existing().hotelOwnerId &&
+          incoming().guestUid == existing().guestUid &&
+          incoming().confirmationCode == existing().confirmationCode &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              // Terminal state lock: completed or cancelled bookings cannot be altered
+              !(existing().status in ['completed', 'cancelled']) &&
+              (
+                // Tier 1 (Hotel Owner): Manage reservation lifecycle status
+                (
+                  isParentHotelOwner(hotelId) &&
+                  incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                ) ||
+                // Tier 2 (Booking Guest): Cancel or update arrival notes while still confirmed
+                (
+                  existing().guestUid == request.auth.uid &&
+                  existing().status == 'confirmed' &&
+                  incoming().status in ['confirmed', 'cancelled'] &&
+                  incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+                )
+              )
+            )
+          );
+
+        // Bookings are audit records — only platform admin may hard-delete
+        allow delete: if isAdmin() && isValidSlug(hotelId) && isValidId(bookingId);
+      }
+    }
+  }
+}

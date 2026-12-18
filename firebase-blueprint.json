@@ -1,0 +1,311 @@
+{
+  "entities": {
+    "Hotel": {
+      "title": "Hotel",
+      "description": "A white-label hotel property with its own brand identity, theme palette, rooms, rates, experiences, seasonal offers, and promo codes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the hotelier who owns and manages this property."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "Unique URL slug used for /h/:slug."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public brand name of the hotel."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Short editorial positioning line."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "City, fjord, or coastal town."
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Region and country."
+        },
+        "founded": {
+          "type": "string",
+          "maxLength": 12,
+          "description": "Year established."
+        },
+        "receiptPrefix": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4,
+          "pattern": "^[A-Z]{2,4}$",
+          "description": "Uppercase prefix for booking confirmation codes."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "NOK", "CHF", "JPY", "AED"],
+          "description": "ISO 4217 currency code for rates and totals."
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "description": "IANA timezone identifier for check-in dates."
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "description": "Public reservations desk email address."
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Public reception telephone number."
+        },
+        "checkInTime": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Standard check-in hour."
+        },
+        "checkOutTime": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Standard check-out hour."
+        },
+        "weekendSurchargePct": {
+          "type": "number",
+          "description": "Friday/Saturday percentage surcharge (0-100)."
+        },
+        "peakSurchargePct": {
+          "type": "number",
+          "description": "Peak season percentage surcharge (0-100)."
+        },
+        "theme": {
+          "type": "object",
+          "description": "Brand hex palette (paper, ink, sea, olive, vermilion)."
+        },
+        "heroPhotoId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Key referencing a curated hotel hero photograph."
+        },
+        "story": {
+          "type": "string",
+          "maxLength": 1200,
+          "description": "Editorial overview of the property."
+        },
+        "rooms": {
+          "type": "array",
+          "description": "Bounded list (max 24) of bookable room/suite definitions."
+        },
+        "experiences": {
+          "type": "array",
+          "description": "Bounded list (max 20) of private experiences and add-ons."
+        },
+        "offers": {
+          "type": "array",
+          "description": "Bounded list (max 12) of seasonal stay packages."
+        },
+        "promoCodes": {
+          "type": "array",
+          "description": "Bounded list (max 15) of direct-booking promo codes."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the hotel storefront is publicly visible in Hotel Booking."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "slug",
+        "name",
+        "location",
+        "receiptPrefix",
+        "currency",
+        "timezone",
+        "theme",
+        "rooms",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "A guest reservation scoped strictly under a specific hotel property.",
+      "type": "object",
+      "properties": {
+        "hotelId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "Parent hotel document ID / slug."
+        },
+        "hotelOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the parent hotel owner for fast owner list queries."
+        },
+        "guestUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated guest who created the booking."
+        },
+        "confirmationCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z]{2,4}-[A-Z0-9]{4,10}$",
+          "description": "Branded reservation reference code."
+        },
+        "roomSlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Selected room slug."
+        },
+        "roomName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Selected room display name."
+        },
+        "checkIn": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "ISO arrival date (YYYY-MM-DD)."
+        },
+        "checkOut": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "ISO departure date (YYYY-MM-DD)."
+        },
+        "nights": {
+          "type": "number",
+          "description": "Number of nights (1-60)."
+        },
+        "adults": {
+          "type": "number",
+          "description": "Adult guest count (1-12)."
+        },
+        "children": {
+          "type": "number",
+          "description": "Child guest count (0-12)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "NOK", "CHF", "JPY", "AED"],
+          "description": "Currency used for pricing."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total calculated stay price."
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Optional applied promo code."
+        },
+        "extras": {
+          "type": "array",
+          "description": "Bounded list (max 10) of selected experience slugs."
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Primary guest full name (PII)."
+        },
+        "guestEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "description": "Primary guest email address (PII)."
+        },
+        "guestPhone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Primary guest phone number (PII)."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Arrival time or special stay requests."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "checked_in", "completed", "cancelled"],
+          "description": "Reservation lifecycle status (completed and cancelled are terminal)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "hotelId",
+        "hotelOwnerId",
+        "guestUid",
+        "confirmationCode",
+        "roomSlug",
+        "roomName",
+        "checkIn",
+        "checkOut",
+        "nights",
+        "adults",
+        "children",
+        "currency",
+        "totalAmount",
+        "guestName",
+        "guestEmail",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/hotels/{hotelId}": {
+      "schema": { "$ref": "#/entities/Hotel" },
+      "description": "Multi-tenant hotel properties, each with independent brand theme, currency, rooms, rates, experiences, offers, and promo codes."
+    },
+    "/hotels/{hotelId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Guest reservations strictly isolated per hotel; PII readable only by the hotel owner, the booking guest, or platform admin."
+    }
+  }
+}
