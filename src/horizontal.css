@@ -9,6 +9,7 @@ html.h-mode #root {
 }
 
 .h-stage {
+  direction: ltr;
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
@@ -42,7 +43,7 @@ html.h-mode #root {
   right: 0;
   bottom: 0;
   height: 2px;
-  background: #273d361c;
+  background: var(--line, #273d361c);
   z-index: 25;
   pointer-events: none;
 }
@@ -64,20 +65,21 @@ html.h-mode #root {
   gap: 10px;
   z-index: 16;
   pointer-events: none;
+  direction: ltr;
 }
 .h-nav .circle {
   pointer-events: auto;
   width: 44px;
   height: 44px;
-  background: #faf7efe8;
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
   color: var(--ink);
-  border-color: #273d3645;
-  backdrop-filter: blur(8px);
+  border-color: var(--line);
+  backdrop-filter: blur(10px);
 }
 .h-nav .circle:hover:not(:disabled) {
   background: var(--vermilion);
   border-color: var(--vermilion);
-  color: var(--paper);
+  color: var(--on-accent, var(--paper));
 }
 .h-nav .circle:disabled {
   opacity: 0.28;

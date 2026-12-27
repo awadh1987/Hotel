@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { routes } from "./data";
 import { mediaOf, src as mediaSrc } from "./media";
-import { useActiveHotel } from "./PlatformContext";
+import { useActiveHotel, useThemeControl } from "./PlatformContext";
+import { useI18n, LanguageSwitch } from "./i18n";
+import { computeRemainingHold } from "./hotelEngine";
 
 export const src = mediaSrc;
 export const num = (n) => String(n).padStart(2, "0");
@@ -12,6 +14,10 @@ export function Photo({ id, alt, className = "", eager = false, style }) {
   const item = mediaOf(id);
   const resolvedAlt = alt ?? item.label ?? "";
 
+  useEffect(() => {
+    setFailed(false);
+  }, [id, item.url]);
+
   return (
     <figure className={"photo " + className} style={style}>
       {failed ? (
@@ -20,7 +26,7 @@ export function Photo({ id, alt, className = "", eager = false, style }) {
         </div>
       ) : (
         <img
-          crossOrigin="anonymous"
+          {...(!item.isCustom ? { crossOrigin: "anonymous" } : {})}
           referrerPolicy="no-referrer"
           alt={resolvedAlt}
           loading={eager ? "eager" : "lazy"}
@@ -30,6 +36,101 @@ export function Photo({ id, alt, className = "", eager = false, style }) {
         />
       )}
     </figure>
+  );
+}
+
+export function ThemeModeSwitch({
+  value,
+  onChange,
+  allowed = ["light", "dark", "transparent"],
+  compact = false,
+  className = "",
+}) {
+  const ctx = useThemeControl();
+  const { t } = useI18n();
+  const active = value || ctx?.appearance || "light";
+  const handleSelect = onChange || ctx?.setAppearance;
+  const modes = (allowed && allowed.length ? allowed : ["light", "dark", "transparent"]).filter(
+    (m) => m === "light" || m === "dark" || m === "transparent",
+  );
+
+  if (!handleSelect || modes.length < 2) return null;
+
+  const labels = {
+    light: t("themeLight"),
+    dark: t("themeDark"),
+    transparent: t("themeTransparent"),
+  };
+
+  return (
+    <div
+      className={`hb-theme-switch ${compact ? "compact" : ""} ${className}`.trim()}
+      role="group"
+      aria-label={t("themeSwitcherAria")}
+      data-testid="theme-mode-switch"
+    >
+      {modes.map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          className={active === mode ? "active" : ""}
+          aria-pressed={active === mode}
+          data-theme-mode={mode}
+          onClick={() => handleSelect(mode)}
+          title={labels[mode]}
+        >
+          <span className="hb-theme-dot" data-mode={mode} aria-hidden="true" />
+          <span>{labels[mode]}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function HoldCountdown({
+  expiresAt,
+  compact = false,
+  onExpire,
+  className = "",
+}) {
+  const { t } = useI18n();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const expiredNotifiedRef = useRef(false);
+
+  useEffect(() => {
+    expiredNotifiedRef.current = false;
+    if (!expiresAt) return undefined;
+    const id = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(id);
+  }, [expiresAt]);
+
+  const info = computeRemainingHold(expiresAt, nowMs);
+
+  useEffect(() => {
+    if (info.expired && expiresAt && onExpire && !expiredNotifiedRef.current) {
+      expiredNotifiedRef.current = true;
+      onExpire();
+    }
+  }, [info.expired, expiresAt, onExpire]);
+
+  if (!expiresAt) return null;
+
+  return (
+    <span
+      className={`hb-hold-timer urgency-${info.urgency} ${compact ? "compact" : ""} ${className}`.trim()}
+      data-testid="hold-countdown"
+      aria-live="off"
+    >
+      <span className="hb-timer-dot" aria-hidden="true" />
+      <span className="hb-timer-label">
+        {info.expired ? t("holdExpiredLabel") : t("holdRemainingLabel")}
+      </span>
+      <strong className="hb-timer-clock">
+        {info.expired ? "00:00:00" : info.formatted}
+      </strong>
+    </span>
   );
 }
 
@@ -65,7 +166,19 @@ export function Action({ to, children, solid = false, ...props }) {
 
 export function Logo({ text }) {
   const hotel = useActiveHotel();
-  const label = (text || hotel?.name || "HOTEL BOOKING").toUpperCase();
+  const { lang, tField } = useI18n();
+  const rawLabel = text || tField(hotel, "name") || hotel?.name || "HOTEL BOOKING";
+  const isArabic = /[\u0600-\u06FF]/.test(rawLabel);
+
+  if (isArabic || lang === "ar") {
+    return (
+      <span className="hb-logo-wordmark" aria-label={rawLabel}>
+        {rawLabel}
+      </span>
+    );
+  }
+
+  const label = rawLabel.toUpperCase();
   const fontSize =
     label.length > 14 ? 46 : label.length > 10 ? 58 : label.length > 7 ? 68 : 78;
   return (
@@ -201,7 +314,7 @@ export function Viewer({ photos, captions, index, close }) {
       <div className="slide" {...useSwipe(step)}>
         <img
           key={i}
-          crossOrigin="anonymous"
+          {...(!item.isCustom ? { crossOrigin: "anonymous" } : {})}
           referrerPolicy="no-referrer"
           alt={captions[i]}
           src={item.url}
@@ -235,20 +348,36 @@ const menuPics = [
 
 export function Menu({ close }) {
   const hotel = useActiveHotel();
-  const base = hotel.baseUrl || "/h/kaldra";
+  const { lang, t, tField } = useI18n();
+  const [searchParams] = useSearchParams();
+  const isStandalone =
+    searchParams.get("standalone") === "1" || Boolean(hotel.isolatedLanding);
+  const q = searchParams.get("standalone") === "1" ? "?standalone=1" : "";
+  const base = hotel.baseUrl || `/${hotel.slug}`;
+  const hotelName = tField(hotel, "name");
   const [pic, set] = useState(hotel.heroPhotoId || "cover");
 
-  const hotelLinks = hotel.isFlagshipPanorama
-    ? Object.entries(routes)
-        .slice(1)
-        .map(([url, title]) => [base + url, title])
-    : [
-        [base, hotel.name + " Home"],
-        [base + "/rooms", "Rooms & Suites"],
-        [base + "/reservations", "Book Direct"],
-        ["/studio?hotel=" + hotel.slug, "Hotel Brand Studio"],
-        ["/", "All Hotels (Hotel Booking)"],
-      ];
+  const hotelLinks = [
+    [base + q, hotelName],
+    [base + "/panorama" + q, t("navPanoramaSlides")],
+    [base + "/rooms" + q, t("roomsAndSuites")],
+    [base + "/story" + q, lang === "ar" ? "قصة الفندق" : "The Property"],
+    [base + "/dining" + q, lang === "ar" ? "المطاعم والضيافة" : "Dining & Cellar"],
+    [base + "/wellness" + q, lang === "ar" ? "السبا والعافية" : "Spa & Wellness"],
+    [base + "/experiences" + q, t("localExperiences")],
+    [base + "/offers" + q, t("seasonalOffers")],
+    [base + "/map" + q, lang === "ar" ? "خريطة المنتجع" : "Estate Map"],
+    [base + "/gallery" + q, lang === "ar" ? "معرض الصور" : "Gallery"],
+    [base + "/reservations" + q, t("cardBookDirect")],
+    [base + "/lookup" + q, t("manageBooking")],
+    [base + "/admin", t("tenantControlPanel")],
+    ...(!isStandalone
+      ? [
+          ["/studio?hotel=" + hotel.slug, t("navStudio")],
+          ["/", t("navAllHotels")],
+        ]
+      : []),
+  ];
 
   const half = Math.ceil(hotelLinks.length / 2);
 
@@ -256,7 +385,7 @@ export function Menu({ close }) {
     <Modal close={close} label="Hotel directory" className="menu">
       <Photo id={pic} key={pic} eager />
       <nav>
-        <Link to={base} onClick={close} aria-label={hotel.name + " home page"}>
+        <Link to={base + q} onClick={close} aria-label={hotelName}>
           <Logo />
         </Link>
         <div>
@@ -280,13 +409,26 @@ export function Menu({ close }) {
             </div>
           ))}
         </div>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-          <Action to={base + "/reservations"} onClick={close}>
-            Reserve a stay
+        <div
+          style={{
+            display: "flex",
+            gap: 12,
+            flexWrap: "wrap",
+            alignItems: "center",
+          }}
+        >
+          <Action to={base + "/reservations" + q} onClick={close}>
+            {t("reserveStay")}
           </Action>
-          <Link to="/" className="label" onClick={close} style={{ opacity: 0.72 }}>
-            ← All properties
-          </Link>
+          <LanguageSwitch />
+          {hotel.theme?.allowGuestThemeSwitch !== false && (
+            <ThemeModeSwitch allowed={hotel.theme?.allowedThemes} compact />
+          )}
+          {!isStandalone && (
+            <Link to="/" className="label" onClick={close} style={{ opacity: 0.72 }}>
+              {t("navAllHotels")}
+            </Link>
+          )}
         </div>
       </nav>
     </Modal>
@@ -295,35 +437,54 @@ export function Menu({ close }) {
 
 export function Footer() {
   const hotel = useActiveHotel();
-  const base = hotel.baseUrl || "/h/kaldra";
+  const { lang, dir, t, tField } = useI18n();
+  const [searchParams] = useSearchParams();
+  const isStandalone =
+    searchParams.get("standalone") === "1" || Boolean(hotel.isolatedLanding);
+  const q = searchParams.get("standalone") === "1" ? "?standalone=1" : "";
+  const base = hotel.baseUrl || `/${hotel.slug}`;
+  const hotelName = tField(hotel, "name");
   const path = useLocation().pathname.replace(/\/+$/, "");
-  const isPanoramaHome = hotel.isFlagshipPanorama && path === base;
+  const subPath = path.slice(base.length).replace(/\/+$/, "") || "/";
+  const isPanoramaHome =
+    subPath === "/panorama" ||
+    (subPath === "/" &&
+      (Boolean(hotel.isFlagshipPanorama) ||
+        hotel.landingConfig?.heroStyle === "panorama"));
 
-  const links = hotel.isFlagshipPanorama
-    ? Object.entries(routes)
-        .slice(1)
-        .map(([url, title]) => [base + url, title])
-    : [
-        [base, "Overview"],
-        [base + "/rooms", "Rooms & Suites"],
-        [base + "/reservations", "Reserve Direct"],
-        ["/studio?hotel=" + hotel.slug, "Brand Studio"],
-        ["/", "All Hotels"],
-      ];
+  const links = [
+    [base + q, hotelName],
+    [base + "/panorama" + q, t("navPanoramaSlides")],
+    [base + "/rooms" + q, t("roomsAndSuites")],
+    [base + "/story" + q, lang === "ar" ? "قصة الفندق" : "The Property"],
+    [base + "/dining" + q, lang === "ar" ? "المطاعم" : "Dining"],
+    [base + "/wellness" + q, lang === "ar" ? "السبا والعافية" : "Wellness"],
+    [base + "/experiences" + q, t("localExperiences")],
+    [base + "/map" + q, lang === "ar" ? "خريطة المنتجع" : "Estate Map"],
+    [base + "/reservations" + q, t("cardBookDirect")],
+    [base + "/lookup" + q, t("manageBooking")],
+    [base + "/admin", t("tenantControlPanel")],
+    ...(!isStandalone
+      ? [
+          ["/studio?hotel=" + hotel.slug, t("navStudio")],
+          ["/", t("navAllHotels")],
+        ]
+      : []),
+  ];
 
   return (
-    <footer>
+    <footer dir={dir}>
       <div>
-        <Link to={base} aria-label={hotel.name + " home page"}>
+        <Link to={base + q} aria-label={hotelName}>
           <Sun />
           <Logo />
         </Link>
         <span className="label">
-          {hotel.location}
-          {hotel.region && (
+          {tField(hotel, "location")}
+          {tField(hotel, "region") && (
             <>
               <br />
-              {hotel.region}
+              {tField(hotel, "region")}
             </>
           )}
         </span>
@@ -337,19 +498,38 @@ export function Footer() {
       </nav>
       <div className="footnote">
         <span>
-          {hotel.name} · Powered by{" "}
-          <Link to="/" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>
-            Hotel Booking
-          </Link>{" "}
-          ·{" "}
-          <Link
-            to={"/studio?hotel=" + hotel.slug}
-            style={{ textDecoration: "underline", textUnderlineOffset: 4 }}
-          >
-            Brand Studio
-          </Link>
+          {isStandalone ? (
+            <>
+              © {new Date().getFullYear()} {hotelName}
+              {hotel.customDomain ? ` · ${hotel.customDomain}` : ""} ·{" "}
+              <Link
+                to={base + "/admin"}
+                style={{ textDecoration: "underline", textUnderlineOffset: 4 }}
+              >
+                {t("tenantControlPanel")}
+              </Link>
+            </>
+          ) : (
+            <>
+              {hotelName} ·{" "}
+              <Link
+                to="/"
+                style={{ textDecoration: "underline", textUnderlineOffset: 4 }}
+              >
+                {t("brandTitle")}
+              </Link>{" "}
+              ·{" "}
+              <Link
+                to={base + "/admin"}
+                style={{ textDecoration: "underline", textUnderlineOffset: 4 }}
+              >
+                {t("tenantControlPanel")}
+              </Link>
+            </>
+          )}
         </span>
         <button
+          type="button"
           onClick={() => {
             const behavior = matchMedia("(prefers-reduced-motion: reduce)")
               .matches
@@ -366,11 +546,11 @@ export function Footer() {
         >
           {isPanoramaHome ? (
             <>
-              <Arrow deg={180} /> Back to start
+              <Arrow deg={180} /> {t("backToStart")}
             </>
           ) : (
             <>
-              Top of page <Arrow deg={-90} />
+              {t("backToTop")} <Arrow deg={-90} />
             </>
           )}
         </button>

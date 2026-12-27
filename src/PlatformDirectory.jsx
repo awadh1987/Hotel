@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePlatform } from "./PlatformContext";
-import { formatMoney } from "./hotelEngine";
-import { Photo, Arrow } from "./ui";
+import { useI18n, LanguageSwitch } from "./i18n";
+import { buildTenantDomainHierarchy, formatMoney } from "./hotelEngine";
+import { Photo, Arrow, ThemeModeSwitch } from "./ui";
+import { Effects } from "./Effects";
 
 export function PlatformDirectory() {
   const { hotels, user, signIn, signOut, authNotice, loadingHotels } =
     usePlatform();
+  const { lang, isRtl, t, tField } = useI18n();
   const [search, setSearch] = useState("");
   const [currencyFilter, setCurrencyFilter] = useState("ALL");
 
@@ -23,46 +26,59 @@ export function PlatformDirectory() {
       if (!matchesCurrency) return false;
       if (!q) return true;
       return (
-        h.name.toLowerCase().includes(q) ||
+        (h.name || "").toLowerCase().includes(q) ||
+        (h.nameAr || "").toLowerCase().includes(q) ||
         (h.location || "").toLowerCase().includes(q) ||
+        (h.locationAr || "").toLowerCase().includes(q) ||
         (h.region || "").toLowerCase().includes(q) ||
+        (h.regionAr || "").toLowerCase().includes(q) ||
         (h.tagline || "").toLowerCase().includes(q) ||
+        (h.taglineAr || "").toLowerCase().includes(q) ||
         h.slug.toLowerCase().includes(q)
       );
     });
   }, [hotels, search, currencyFilter]);
 
+  function themeLabel(appearance) {
+    if (appearance === "dark") return t("themeDark");
+    if (appearance === "transparent") return t("themeTransparent");
+    return t("themeLight");
+  }
+
   return (
     <div className="hb-platform">
+      <Effects path="/" />
       <header className="hb-topbar">
         <Link to="/" className="hb-brandmark" aria-label="Hotel Booking Home">
           <span className="hb-monogram" aria-hidden="true">
             HB
           </span>
           <span className="hb-brandtext">
-            <strong>HOTEL BOOKING</strong>
-            <small>Multi-Hotel Direct Platform</small>
+            <strong>{t("brandTitle")}</strong>
+            <small>{t("brandSub")}</small>
           </span>
         </Link>
 
         <nav className="hb-topnav" aria-label="Platform navigation">
+          <ThemeModeSwitch compact />
+          <LanguageSwitch />
           <Link to="/studio" className="hb-navlink">
-            Hotel Studio
+            {t("navStudio")}
           </Link>
           {user ? (
             <div className="hb-userchip">
               <span>{user.displayName || user.email}</span>
               <button type="button" className="text" onClick={signOut}>
-                Sign out
+                {t("navSignOut")}
               </button>
             </div>
           ) : (
             <button type="button" className="hb-navlink" onClick={signIn}>
-              Hotelier sign in
+              {t("navSignIn")}
             </button>
           )}
           <Link to="/studio?new=1" className="label action solid hb-launch-btn">
-            Launch your hotel
+            {t("navLaunchHotel")}
           </Link>
         </nav>
       </header>
@@ -71,25 +87,23 @@ export function PlatformDirectory() {
         <section className="hb-hero">
           <div className="hb-hero-copy">
             <span className="label hb-kicker">
-              White-label hospitality engine · {hotels.length} live properties
+              {t("heroKicker", { count: hotels.length })}
             </span>
             <h1 className="hb-display">
-              One booking platform.
+              {t("heroTitleLine1")}
               <br />
-              Every hotel in its own brand.
+              {t("heroTitleLine2")}
             </h1>
-            <p className="hb-lead">
-              Each property operates independently with its own visual identity,
-              URL, currency, rooms, seasonal pricing, promo codes, and live
-              reservations desk. Explore a branded hotel below or configure your
-              own in minutes.
-            </p>
+            <p className="hb-lead">{t("heroLead")}</p>
             <div className="hb-hero-actions">
               <Link to="/studio?new=1" className="label action solid">
-                Set up a new hotel
+                {t("heroCtaPrimary")}
               </Link>
               <Link to="/studio" className="label action">
-                Open Brand Studio
+                {t("heroCtaSecondary")}
+              </Link>
+              <Link to="/dar-alula/panorama" className="label action">
+                {t("openPanoramaSlides")}
               </Link>
             </div>
             {authNotice && (
@@ -101,34 +115,38 @@ export function PlatformDirectory() {
 
           <div className="hb-hero-stats" aria-label="Platform capabilities">
             <div>
-              <span className="label">Isolated brands</span>
-              <strong>Dedicated /h/slug</strong>
-              <p>Custom palette, typography &amp; storefront per hotel</p>
+              <span className="label">{t("stat1Label")}</span>
+              <strong>{t("stat1Val")}</strong>
+              <p>{t("stat1Desc")}</p>
             </div>
             <div>
-              <span className="label">Multi-currency</span>
-              <strong>7 Currencies</strong>
-              <p>USD, EUR, GBP, NOK, CHF, JPY &amp; AED with weekend/peak rules</p>
+              <span className="label">{t("stat2Label")}</span>
+              <strong>{t("stat2Val")}</strong>
+              <p>{t("stat2Desc")}</p>
             </div>
             <div>
-              <span className="label">Direct engine</span>
-              <strong>Zero commission</strong>
-              <p>Promo codes, add-ons, PDF itineraries &amp; embeddable widget</p>
+              <span className="label">{t("stat3Label")}</span>
+              <strong>{t("stat3Val")}</strong>
+              <p>{t("stat3Desc")}</p>
             </div>
           </div>
         </section>
 
         <section className="hb-directory-bar" aria-label="Filter hotels">
           <label className="hb-search">
-            <span className="sr-only">Search hotels by name or destination</span>
+            <span className="sr-only">{t("searchPlaceholder")}</span>
             <input
               type="search"
-              placeholder="Search hotels, destinations, or regions…"
+              placeholder={t("searchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
-          <div className="hb-filter-tabs" role="group" aria-label="Filter by currency">
+          <div
+            className="hb-filter-tabs"
+            role="group"
+            aria-label="Filter by currency"
+          >
             {currencies.map((code) => (
               <button
                 key={code}
@@ -136,7 +154,7 @@ export function PlatformDirectory() {
                 aria-pressed={currencyFilter === code}
                 onClick={() => setCurrencyFilter(code)}
               >
-                {code === "ALL" ? "All currencies" : code}
+                {code === "ALL" ? t("allCurrencies") : code}
               </button>
             ))}
           </div>
@@ -144,10 +162,10 @@ export function PlatformDirectory() {
 
         <section className="hb-grid" aria-label="Registered hotels">
           {loadingHotels && hotels.length === 0 ? (
-            <p className="hb-empty">Loading hotel collection…</p>
+            <p className="hb-empty">{t("loadingHotels")}</p>
           ) : visible.length === 0 ? (
             <div className="hb-empty">
-              <h3>No properties match “{search}”</h3>
+              <h3>{t("noMatch")}</h3>
               <button
                 type="button"
                 className="label action"
@@ -156,7 +174,7 @@ export function PlatformDirectory() {
                   setCurrencyFilter("ALL");
                 }}
               >
-                Reset filters
+                {t("resetFilters")}
               </button>
             </div>
           ) : (
@@ -164,6 +182,17 @@ export function PlatformDirectory() {
               const lowestRate = hotel.rooms?.length
                 ? Math.min(...hotel.rooms.map((r) => Number(r.rate) || 0))
                 : 0;
+              const name = tField(hotel, "name");
+              const location = tField(hotel, "location");
+              const region = tField(hotel, "region");
+              const tagline = tField(hotel, "tagline");
+              const standaloneUrl = `/${hotel.slug}`;
+              const domainInfo = buildTenantDomainHierarchy(hotel);
+              const cardAccent =
+                hotel.theme.brandColor || hotel.theme.olive || "#3e544a";
+              const isDarkCard =
+                hotel.theme.appearance === "dark" ||
+                hotel.theme.appearance === "transparent";
               return (
                 <article
                   key={hotel.slug}
@@ -171,21 +200,27 @@ export function PlatformDirectory() {
                   style={{
                     "--card-paper": hotel.theme.paper,
                     "--card-ink": hotel.theme.ink,
-                    "--card-olive": hotel.theme.olive,
+                    "--card-olive": cardAccent,
                     "--card-vermilion": hotel.theme.vermilion,
                     "--card-sea": hotel.theme.sea,
+                    "--brand": cardAccent,
+                    "--on-accent": isDarkCard ? "#0d1115" : "#faf7ef",
                   }}
                 >
                   <Link
-                    to={hotel.baseUrl}
+                    to={standaloneUrl}
                     className="hb-card-media"
-                    aria-label={"Open " + hotel.name + " branded website"}
+                    aria-label={name}
                   >
-                    <Photo id={hotel.heroPhotoId || "cover"} alt={hotel.name} eager />
+                    <Photo
+                      id={hotel.heroPhotoId || "cover"}
+                      alt={name}
+                      eager
+                    />
                     <div className="hb-palette-strip" aria-hidden="true">
                       <i style={{ background: hotel.theme.paper }} />
                       <i style={{ background: hotel.theme.ink }} />
-                      <i style={{ background: hotel.theme.sea }} />
+                      <i style={{ background: cardAccent }} />
                       <i style={{ background: hotel.theme.olive }} />
                       <i style={{ background: hotel.theme.vermilion }} />
                     </div>
@@ -194,58 +229,76 @@ export function PlatformDirectory() {
                   <div className="hb-card-body">
                     <div className="hb-card-meta">
                       <span className="label">
-                        {hotel.location}
-                        {hotel.region ? " · " + hotel.region : ""}
+                        {location}
+                        {region ? " · " + region : ""} ·{" "}
+                        {themeLabel(hotel.theme.appearance)}
                       </span>
-                      <span className="hb-slug-code">/h/{hotel.slug}</span>
+                      <span className="hb-slug-code" dir="ltr">
+                        {domainInfo.primaryHost}
+                      </span>
                     </div>
 
                     <h2 className="hb-card-title">
-                      <Link to={hotel.baseUrl}>{hotel.name}</Link>
+                      <Link to={standaloneUrl}>{name}</Link>
                     </h2>
-                    <p className="hb-card-tagline">{hotel.tagline}</p>
+                    <p className="hb-card-tagline">{tagline}</p>
 
                     <div className="hb-card-facts">
                       <span>
-                        <small>Rooms</small>
-                        <strong>{hotel.rooms.length} categories</strong>
-                      </span>
-                      <span>
-                        <small>From</small>
+                        <small>{t("cardRooms")}</small>
                         <strong>
-                          {formatMoney(lowestRate, hotel.currency)} / night
+                          {hotel.rooms.length} {t("cardCategories")}
                         </strong>
                       </span>
                       <span>
-                        <small>Setup</small>
+                        <small>{t("cardFrom")}</small>
+                        <strong>
+                          {formatMoney(lowestRate, hotel.currency, lang)}{" "}
+                          {t("cardPerNight")}
+                        </strong>
+                      </span>
+                      <span>
+                        <small>{t("cardIsolation")}</small>
                         <strong>
                           {hotel.isCloud
-                            ? "Cloud synced"
-                            : hotel.isBuiltIn
-                              ? "Showcase"
-                              : "Local draft"}
+                            ? t("cardIsolatedPg")
+                            : t("cardLocalDraft")}
                         </strong>
                       </span>
+                    </div>
+
+                    <div className="hb-card-subdomains" aria-label={t("publicDomainsHeading")}>
+                      <Link to={`${standaloneUrl}/panorama`} title={domainInfo.publicSubdomains[1]?.host}>
+                        {t("navPanoramaSlides")}
+                      </Link>
+                      <span aria-hidden="true">·</span>
+                      <Link to={`${standaloneUrl}/reservations`} title={domainInfo.publicSubdomains[2]?.host}>
+                        {t("cardBookDirect")}
+                      </Link>
+                      <span aria-hidden="true">·</span>
+                      <Link to={`${standaloneUrl}/lookup`} title={domainInfo.publicSubdomains[3]?.host}>
+                        {t("manageBooking")}
+                      </Link>
                     </div>
 
                     <div className="hb-card-actions">
                       <Link
-                        to={hotel.baseUrl}
+                        to={standaloneUrl}
                         className="label action solid hb-card-primary"
                       >
-                        Visit branded site <Arrow />
+                        {t("cardVisitSite")} <Arrow deg={isRtl ? 180 : 0} />
                       </Link>
                       <Link
-                        to={hotel.baseUrl + "/reservations"}
+                        to={`${standaloneUrl}/reservations`}
                         className="label action"
                       >
-                        Book direct
+                        {t("cardBookDirect")}
                       </Link>
                       <Link
-                        to={"/studio?hotel=" + hotel.slug}
+                        to={`${standaloneUrl}/admin`}
                         className="hb-edit-link"
                       >
-                        Configure
+                        {t("openControlPanel")}
                       </Link>
                     </div>
                   </div>
@@ -257,45 +310,29 @@ export function PlatformDirectory() {
 
         <section className="hb-architecture">
           <div className="hb-arch-head">
-            <span className="label">Built for independent hotels &amp; groups</span>
-            <h2>Everything a hotel needs to run separately</h2>
+            <span className="label">{t("pillarsKicker")}</span>
+            <h2>{t("pillarsTitle")}</h2>
           </div>
           <div className="hb-arch-grid">
             <article>
               <span className="hb-arch-num">01</span>
-              <h3>Brand-Isolated Storefront</h3>
-              <p>
-                Every hotel gets its own URL slug, custom color system, rooms
-                catalog, local experiences, and confirmation prefix—with zero
-                cross-hotel branding clutter.
-              </p>
+              <h3>{t("p1Title")}</h3>
+              <p>{t("p1Body")}</p>
             </article>
             <article>
               <span className="hb-arch-num">02</span>
-              <h3>Dynamic Pricing &amp; Promo Codes</h3>
-              <p>
-                Configure your currency, timezone, Friday/Saturday weekend
-                supplements, peak season uplifts, multi-night packages, and
-                direct-booking promo codes.
-              </p>
+              <h3>{t("p2Title")}</h3>
+              <p>{t("p2Body")}</p>
             </article>
             <article>
               <span className="hb-arch-num">03</span>
-              <h3>Live Cloud Bookings Desk</h3>
-              <p>
-                Each hotel owner manages their own incoming guest reservations,
-                revenue KPIs, arrival notes, and stay statuses secured by
-                per-property access control.
-              </p>
+              <h3>{t("p3Title")}</h3>
+              <p>{t("p3Body")}</p>
             </article>
             <article>
               <span className="hb-arch-num">04</span>
-              <h3>Instant Website Embed</h3>
-              <p>
-                Share your direct booking link or paste a single iframe snippet
-                from Brand Studio to run Hotel Booking seamlessly inside any
-                hotel’s existing website.
-              </p>
+              <h3>{t("p4Title")}</h3>
+              <p>{t("p4Body")}</p>
             </article>
           </div>
         </section>
@@ -303,13 +340,13 @@ export function PlatformDirectory() {
 
       <footer className="hb-footer">
         <div>
-          <strong>HOTEL BOOKING</strong>
-          <span>Multi-Hotel White-Label Direct Reservations</span>
+          <strong>{t("brandTitle")}</strong>
+          <span>{t("footerTag")}</span>
         </div>
         <div className="hb-footer-links">
-          <Link to="/studio">Hotel Brand Studio</Link>
-          <Link to="/studio?new=1">Add a Property</Link>
-          <Link to="/h/kaldra">KALDRA Flagship</Link>
+          <Link to="/studio">{t("footerStudio")}</Link>
+          <Link to="/studio?new=1">{t("footerAdd")}</Link>
+          <Link to="/dar-alula">{t("footerFlagship")}</Link>
         </div>
       </footer>
     </div>

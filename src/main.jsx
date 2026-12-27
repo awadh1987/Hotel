@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -9,12 +9,14 @@ import {
   useLocation,
   useNavigationType,
   useParams,
+  useSearchParams,
 } from "react-router-dom";
-import { Logo, Menu, Footer, Action, Arrow } from "./ui";
+import { Logo, Menu, Footer, Action, Arrow, ThemeModeSwitch } from "./ui";
 import { Home } from "./Home";
 import { articles, guides, pages } from "./data";
 import { Room, Rooms } from "./Rooms";
 import { Booking } from "./Booking";
+import { GuestLookup } from "./GuestLookup";
 import {
   Story,
   Dining,
@@ -30,6 +32,12 @@ import {
 import "@fontsource-variable/syne";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/allura/latin-400.css";
+import "@fontsource/ibm-plex-sans-arabic/400.css";
+import "@fontsource/ibm-plex-sans-arabic/500.css";
+import "@fontsource/ibm-plex-sans-arabic/600.css";
+import "@fontsource/ibm-plex-sans-arabic/700.css";
+import "@fontsource/amiri/400.css";
+import "@fontsource/amiri/700.css";
 import "./style.css";
 import "./rivieraday.css";
 import "./illustrated.css";
@@ -52,7 +60,11 @@ import {
   usePlatform,
   applyBrandTheme,
 } from "./PlatformContext";
-import { PLATFORM_DEFAULT_THEME } from "./hotelEngine";
+import { LanguageProvider, LanguageSwitch, useI18n } from "./i18n";
+import {
+  PLATFORM_DEFAULT_THEME,
+  resolveHostToTenantRoute,
+} from "./hotelEngine";
 import { PlatformDirectory } from "./PlatformDirectory";
 import { HotelStorefront } from "./HotelStorefront";
 import { BrandStudio } from "./BrandStudio";
@@ -60,29 +72,69 @@ import { BrandStudio } from "./BrandStudio";
 const positions = new Map();
 history.scrollRestoration = "manual";
 
-function HotelShell() {
+function HotelShell({ standaloneRoute = false }) {
   const { hotelSlug } = useParams();
-  const { hotels } = usePlatform();
-  const hotel = hotels.find((h) => h.slug === hotelSlug);
+  const { hotels, loadingHotels } = usePlatform();
+  const { t } = useI18n();
+  const rawHotel = hotels.find((h) => h.slug === hotelSlug);
 
-  if (!hotel) {
+  const scopedHotel = useMemo(() => {
+    if (!rawHotel) return null;
+    const baseUrl = standaloneRoute ? `/${rawHotel.slug}` : `/h/${rawHotel.slug}`;
+    return {
+      ...rawHotel,
+      baseUrl,
+      isStandaloneRoute: standaloneRoute,
+      rooms: (rawHotel.rooms || []).map((r) => ({
+        ...r,
+        url: `${baseUrl}/rooms/${r.slug}`,
+      })),
+    };
+  }, [rawHotel, standaloneRoute]);
+
+  if (!scopedHotel) {
+    if (loadingHotels) {
+      return (
+        <div className="hb-error-boundary">
+          <span className="label">{t("brandTitle")}</span>
+          <p>{t("loadingHotels")}</p>
+        </div>
+      );
+    }
     return (
       <div className="hb-error-boundary">
-        <span className="label">Hotel Booking</span>
-        <h1>Property not found</h1>
+        <span className="label">{t("brandTitle")}</span>
+        <h1>{t("hotelNotFound")}</h1>
         <p>
-          We could not find a hotel registered at <code>/h/{hotelSlug}</code>.
+          {t("hotelNotFoundDesc")}{" "}
+          <code dir="ltr">{standaloneRoute ? `/${hotelSlug}` : `/h/${hotelSlug}`}</code>.
         </p>
         <Action solid to="/">
-          Browse all hotels
+          {t("browseAllHotels")}
         </Action>
       </div>
     );
   }
 
   return (
-    <HotelScopeProvider hotel={hotel}>
-      <HotelApp hotel={hotel} />
+    <HotelScopeProvider hotel={scopedHotel}>
+      <Routes>
+        <Route
+          path="admin"
+          element={<BrandStudio lockedSlug={scopedHotel.slug} initialTab="brand" />}
+        />
+        <Route
+          path="admin/accounting"
+          element={
+            <BrandStudio lockedSlug={scopedHotel.slug} initialTab="accounting" />
+          }
+        />
+        <Route
+          path="accounting"
+          element={<Navigate to={`${scopedHotel.baseUrl}/admin/accounting`} replace />}
+        />
+        <Route path="*" element={<HotelApp hotel={scopedHotel} />} />
+      </Routes>
     </HotelScopeProvider>
   );
 }
@@ -90,40 +142,56 @@ function HotelShell() {
 function HotelApp({ hotel }) {
   const { pathname, hash, key } = useLocation(),
     nav = useNavigationType();
+  const [searchParams] = useSearchParams();
+  const { t, tField } = useI18n();
   const base = hotel.baseUrl;
-  const subPath =
-    pathname.slice(base.length).replace(/\/+$/, "") || "/";
+  const subPath = pathname.slice(base.length).replace(/\/+$/, "") || "/";
   const [menu, setMenu] = useState(false),
     [scroll, setScroll] = useState(false),
     [rail, setRail] = useState({ pct: 0, canPrev: false, canNext: false });
   const stageRef = useRef(null);
 
-  const isPanoramaHome = Boolean(hotel.isFlagshipPanorama) && subPath === "/";
+  const isStandalone =
+    Boolean(hotel.isStandaloneRoute) ||
+    searchParams.get("standalone") === "1" ||
+    Boolean(hotel.isolatedLanding);
+  const standaloneQ = searchParams.get("standalone") === "1" ? "?standalone=1" : "";
+  const isPanoramaHome =
+    subPath === "/panorama" ||
+    (subPath === "/" &&
+      (Boolean(hotel.isFlagshipPanorama) ||
+        hotel.landingConfig?.heroStyle === "panorama"));
   const book = subPath === "/reservations";
   const currentRoom = hotel.rooms.find(
     (r) => "/rooms/" + r.slug === subPath,
   );
   const bookUrl = currentRoom
-    ? base + "/reservations?room=" + currentRoom.slug
-    : base + "/reservations";
+    ? `${base}/reservations?room=${currentRoom.slug}`
+    : `${base}/reservations${standaloneQ}`;
+  const hotelName = tField(hotel, "name");
 
   useHorizontalEngine(stageRef, isPanoramaHome);
 
   useLayoutEffect(() => {
     const pageTitle =
       subPath === "/"
-        ? hotel.name
+        ? hotelName
         : subPath === "/rooms"
-          ? "Rooms & Suites"
+          ? t("roomsAndSuites")
           : subPath === "/reservations"
-            ? "Reserve Direct"
-            : currentRoom
-              ? currentRoom.name
-              : pages[subPath] || hotel.name;
+            ? t("directBookingBadge")
+            : subPath === "/lookup"
+              ? t("manageBooking")
+              : currentRoom
+                ? tField(currentRoom, "name")
+                : pages[subPath] || hotelName;
+    const hotelLocation = tField(hotel, "location");
     document.title =
-      pageTitle === hotel.name
-        ? `${hotel.name} · ${hotel.location} — Hotel Booking`
-        : `${pageTitle} — ${hotel.name}`;
+      pageTitle === hotelName
+        ? hotelLocation
+          ? `${hotelName} · ${hotelLocation}`
+          : hotelName
+        : `${pageTitle} — ${hotelName}`;
     document.documentElement.classList.toggle("h-mode", isPanoramaHome);
     setMenu(false);
 
@@ -137,7 +205,7 @@ function HotelApp({ hotel }) {
       let frame;
       function measure() {
         frame = null;
-        const x = stage.scrollLeft;
+        const x = Math.abs(stage.scrollLeft);
         const max = Math.max(0, stage.scrollWidth - stage.clientWidth);
         setScroll(x > 55);
         positions.set(key, x);
@@ -189,7 +257,7 @@ function HotelApp({ hotel }) {
       removeEventListener("scroll", update);
       document.documentElement.classList.remove("h-mode");
     };
-  }, [key, isPanoramaHome, hotel.name, hotel.location, subPath]);
+  }, [key, isPanoramaHome, hotelName, subPath, isStandalone]);
 
   useEffect(() => {
     const stage = isPanoramaHome ? stageRef.current : null;
@@ -223,33 +291,37 @@ function HotelApp({ hotel }) {
   return (
     <>
       <a className="skip" href="#main">
-        Skip to main content
+        {t("skipContent")}
       </a>
-      <header className={isPanoramaHome && !scroll ? "clear" : ""}>
+      <header className={`site ${isPanoramaHome && !scroll ? "clear" : ""}`.trim()}>
         <button
           className="hamburger label"
           onClick={() => setMenu(true)}
           aria-expanded={menu}
         >
           <i />
-          Index
+          {t("menuIndex")}
         </button>
         {(!isPanoramaHome || scroll) && (
-          <Link to={base} className="brand" aria-label={hotel.name + " home"}>
+          <Link to={base + standaloneQ} className="brand" aria-label={hotelName}>
             <Logo />
           </Link>
         )}
         <div className="tools">
+          {hotel.theme?.allowGuestThemeSwitch !== false && (
+            <ThemeModeSwitch allowed={hotel.theme?.allowedThemes} compact />
+          )}
+          <LanguageSwitch />
           {hotel.isFlagshipPanorama && !book && subPath !== "/itinerary" && (
             <PlannerLink />
           )}
           {book ? (
-            <Link className="label leave" to={base}>
-              Leave
+            <Link className="label leave" to={base + standaloneQ}>
+              {t("leaveBooking")}
             </Link>
           ) : (
             <Link className="label reserve" to={bookUrl}>
-              Reserve now
+              {t("reserveBtn")}
             </Link>
           )}
         </div>
@@ -276,11 +348,20 @@ function HotelApp({ hotel }) {
           <Routes>
             <Route
               index
-              element={hotel.isFlagshipPanorama ? <Home /> : <HotelStorefront />}
+              element={
+                hotel.isFlagshipPanorama ||
+                hotel.landingConfig?.heroStyle === "panorama" ? (
+                  <Home />
+                ) : (
+                  <HotelStorefront />
+                )
+              }
             />
+            <Route path="panorama" element={<Home />} />
             <Route path="rooms" element={<Rooms />} />
             <Route path="rooms/:roomSlug" element={<Room />} />
             <Route path="reservations" element={<Booking />} />
+            <Route path="lookup" element={<GuestLookup />} />
             <Route path="itinerary" element={<Itinerary />} />
             <Route path="story" element={<Story />} />
             <Route path="dining" element={<Dining />} />
@@ -347,18 +428,23 @@ function HotelApp({ hotel }) {
   );
 }
 
-function PlatformPageTitle({ title, children }) {
+function PlatformPageTitle({ titleKey, children }) {
+  const { t } = useI18n();
+  const { platformAppearance } = usePlatform();
   useEffect(() => {
-    document.title = title;
+    document.title = t(titleKey);
     document.documentElement.classList.remove("h-mode");
-    applyBrandTheme(PLATFORM_DEFAULT_THEME);
-  }, [title]);
+    applyBrandTheme(PLATFORM_DEFAULT_THEME, {
+      overrideAppearance: platformAppearance,
+      backdropPhotoId: "cover",
+    });
+  }, [titleKey, t, platformAppearance]);
   return children;
 }
 
 function KaldraRedirect() {
   const { pathname, search, hash } = useLocation();
-  return <Navigate to={"/h/kaldra" + pathname + search + hash} replace />;
+  return <Navigate to={"/kaldra" + pathname + search + hash} replace />;
 }
 
 const FLAGSHIP_PREFIXES = [
@@ -383,12 +469,24 @@ const FLAGSHIP_PREFIXES = [
 ];
 
 function RootRouter() {
+  const { hotels } = usePlatform();
+  const [searchParams] = useSearchParams();
+  const simulatedHost = searchParams.get("host");
+  const resolvedHost = useMemo(() => {
+    if (!simulatedHost) return null;
+    return resolveHostToTenantRoute(simulatedHost, hotels);
+  }, [simulatedHost, hotels]);
+
+  if (resolvedHost) {
+    return <Navigate to={resolvedHost.routePath} replace />;
+  }
+
   return (
     <Routes>
       <Route
         path="/"
         element={
-          <PlatformPageTitle title="Hotel Booking — Multi-Hotel Direct Platform">
+          <PlatformPageTitle titleKey="brandTitle">
             <PlatformDirectory />
           </PlatformPageTitle>
         }
@@ -396,7 +494,7 @@ function RootRouter() {
       <Route
         path="/studio"
         element={
-          <PlatformPageTitle title="Hotel Brand Studio — Hotel Booking">
+          <PlatformPageTitle titleKey="studioSub">
             <BrandStudio />
           </PlatformPageTitle>
         }
@@ -405,6 +503,7 @@ function RootRouter() {
       {FLAGSHIP_PREFIXES.map((p) => (
         <Route key={p} path={p} element={<KaldraRedirect />} />
       ))}
+      <Route path="/:hotelSlug/*" element={<HotelShell standaloneRoute />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
@@ -412,12 +511,14 @@ function RootRouter() {
 
 createRoot(document.getElementById("root")).render(
   <PlatformErrorBoundary>
-    <BrowserRouter>
-      <PlatformProvider>
-        <Planner>
-          <RootRouter />
-        </Planner>
-      </PlatformProvider>
-    </BrowserRouter>
+    <LanguageProvider>
+      <BrowserRouter>
+        <PlatformProvider>
+          <Planner>
+            <RootRouter />
+          </Planner>
+        </PlatformProvider>
+      </BrowserRouter>
+    </LanguageProvider>
   </PlatformErrorBoundary>,
 );

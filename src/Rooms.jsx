@@ -4,10 +4,12 @@ import { Link, useParams } from "react-router-dom";
 import { Action, Photo, Viewer, Modal, Controls, num } from "./ui";
 import { today, plus } from "./stay";
 import { useActiveHotel } from "./PlatformContext";
+import { useI18n } from "./i18n";
 import { computeHotelStay, formatMoney, todayInTimezone } from "./hotelEngine";
 
 export function Rooms() {
   const hotel = useActiveHotel();
+  const { lang, t, tField } = useI18n();
   const hotelRooms = hotel.rooms || [];
   const [filter, set] = useState("All");
 
@@ -31,33 +33,30 @@ export function Rooms() {
       <div className="ed-dir">
         <aside className="ed-dir-rail">
           <div>
-            <div className="ed-folio">{hotel.name}</div>
-            <div className="ed-folio">Rooms &amp; Suites</div>
+            <div className="ed-folio">{tField(hotel, "name")}</div>
+            <div className="ed-folio">{t("roomsAndSuites")}</div>
           </div>
           <div className="ed-dir-filters" role="group" aria-label="Filter rooms">
             {filterOptions.map((f) => (
               <button key={f} aria-pressed={filter === f} onClick={() => set(f)}>
-                {f}
+                {f === "All" ? (lang === "ar" ? "الكل" : "All") : f}
               </button>
             ))}
           </div>
           <div className="ed-copy">
-            <p>
-              {hotel.story || hotel.tagline} Every direct rate includes
-              breakfast, check-in from {hotel.checkInTime || "15:00"}, and
-              transparent nightly pricing in {hotel.currency}.
-            </p>
+            <p>{tField(hotel, "story") || tField(hotel, "tagline")}</p>
           </div>
           {preview && (
             <Link to={preview.url} className="ed-dir-preview">
               <Photo
                 key={preview.slug}
                 id={preview.photos[0]}
-                alt={preview.captions[0]}
+                alt={tField(preview, "name")}
                 eager
               />
               <figcaption>
-                {num((preview.i ?? 0) + 1)} · {preview.name} — {preview.view}
+                {num((preview.i ?? 0) + 1)} · {tField(preview, "name")} —{" "}
+                {tField(preview, "view")}
               </figcaption>
             </Link>
           )}
@@ -73,10 +72,11 @@ export function Rooms() {
               onFocus={() => setHovered(r.slug)}
             >
               <div>
-                <span className="ed-dir-name">{r.name}</span>
+                <span className="ed-dir-name">{tField(r, "name")}</span>
                 <span className="ed-dir-sub">
-                  {r.size} m² · Up to {r.max} · {r.view} · From{" "}
-                  {formatMoney(r.rate, hotel.currency)} a night
+                  {r.size} m² · {t("upToGuests", { n: r.max })} ·{" "}
+                  {tField(r, "view")} · {t("cardFrom")}{" "}
+                  {formatMoney(r.rate, hotel.currency, lang)} {t("cardPerNight")}
                 </span>
               </div>
               <span className="ed-dir-index">{num((r.i ?? 0) + 1)}</span>

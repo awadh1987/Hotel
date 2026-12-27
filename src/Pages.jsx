@@ -5,8 +5,12 @@ import { Link } from "react-router-dom";
 import { Photo, Action, Viewer, num } from "./ui";
 import { NordicEngraving } from "./Engravings";
 import { rooms, extras, articles, guides, offers, formatRate, routes } from "./data";
+import { useActiveHotel } from "./PlatformContext";
+import { formatMoney } from "./hotelEngine";
 
 export function Story() {
+  const hotel = useActiveHotel();
+  const base = hotel.baseUrl || `/${hotel.slug}`;
   return (
     <div className="ed-page">
       <section className="ed-band">
@@ -108,8 +112,8 @@ export function Story() {
             </p>
             <p className="script">Warmly, Astrid Solberg</p>
             <div className="ed-actions">
-              <Action to="/map">Walk the estate</Action>
-              <Action to="/rooms">Explore cabins &amp; suites</Action>
+              <Action to={`${base}/map`}>Walk the estate</Action>
+              <Action to={`${base}/rooms`}>Explore cabins &amp; suites</Action>
             </div>
           </div>
           <div className="ed-s3-square">
@@ -170,6 +174,8 @@ const venues = [
 ];
 
 export function Dining() {
+  const hotel = useActiveHotel();
+  const base = hotel.baseUrl || `/${hotel.slug}`;
   return (
     <div className="ed-page">
       <section className="ed-band">
@@ -260,8 +266,8 @@ export function Dining() {
                   <Action
                     to={
                       id === "dinner"
-                        ? "/reservations?add=supper"
-                        : "/contact?subject=" + encodeURIComponent(title)
+                        ? `${base}/reservations?add=supper`
+                        : `${base}/contact?subject=` + encodeURIComponent(title)
                     }
                   >
                     {id === "dinner"
@@ -291,25 +297,27 @@ export function Dining() {
 }
 
 export function Wellness() {
+  const hotel = useActiveHotel();
+  const base = hotel.baseUrl || `/${hotel.slug}`;
   const treatments = [
     [
       "Cedar sauna & birch whisk ritual · 75 min · NOK 1,650",
       extras[3].copy,
-      "/reservations?add=sauna",
+      `${base}/reservations?add=sauna`,
       "Add to your stay",
       true,
     ],
     [
       "Glacial sea-salt & juniper scrub · 45 min · NOK 1,250",
       "Coarse fjord sea salt blended with cold-pressed pine oil and crushed juniper needles, finished with a warm wool wrap.",
-      "/contact?subject=Wellness",
+      `${base}/contact?subject=Wellness`,
       "Ask to book",
       false,
     ],
     [
       "Guided cold-water breath & plunge · 50 min · NOK 950",
       "An unhurried morning session for one or two pacing cedar heat, quiet breathwork and calm immersion off the basalt steps.",
-      "/contact?subject=Wellness",
+      `${base}/contact?subject=Wellness`,
       "Ask to book",
       false,
     ],
@@ -401,6 +409,8 @@ export function Wellness() {
 }
 
 export function Beach() {
+  const hotel = useActiveHotel();
+  const base = hotel.baseUrl || `/${hotel.slug}`;
   return (
     <div className="ed-page">
       <section className="ed-band">
@@ -472,7 +482,7 @@ export function Beach() {
               included in every stay.
             </p>
             <div className="ed-actions">
-              <Action to="/rooms">Browse cabins</Action>
+              <Action to={`${base}/rooms`}>Browse cabins</Action>
               <Save id="fjord" />
             </div>
           </div>
@@ -483,7 +493,7 @@ export function Beach() {
               buns and silent granite walls.
             </p>
             <div className="ed-actions">
-              <Action to="/experiences">See expeditions</Action>
+              <Action to={`${base}/experiences`}>See expeditions</Action>
             </div>
           </div>
         </div>
@@ -505,8 +515,16 @@ export function Beach() {
 }
 
 export function Collection({ kind }) {
-  const isOffer = kind === "offers",
-    items = isOffer ? offers : extras.slice(0, 3);
+  const hotel = useActiveHotel();
+  const base = hotel.baseUrl || `/${hotel.slug}`;
+  const isOffer = kind === "offers";
+  const items = isOffer
+    ? hotel.offers?.length
+      ? hotel.offers
+      : offers
+    : hotel.experiences?.length
+      ? hotel.experiences
+      : extras.slice(0, 3);
   return (
     <div className="ed-page">
       <section className="ed-band">
@@ -528,7 +546,7 @@ export function Collection({ kind }) {
             <strong>{isOffer ? "One per stay" : "Whole cabin party"}</strong>
           </span>
           <span>
-            Included<strong>Hearth breakfast &amp; sauna</strong>
+            Included<strong>Breakfast &amp; wellness</strong>
           </span>
           <span>
             Scheduling<strong>Flexible on arrival</strong>
@@ -538,8 +556,8 @@ export function Collection({ kind }) {
         <div className="ed-copy" style={{ maxWidth: "62ch" }}>
           <p>
             {isOffer
-              ? "Select one seasonal invitation per stay in any cabin or suite. Every rate includes daily hearth breakfast, cedar sauna and fjord pier access."
-              : "Three unhurried private outings led by Aurland captains, botanists and mountain guides. Rates cover your whole cabin party; confirm hour on arrival."}
+              ? "Select one seasonal invitation per stay in any room or suite. Direct bookings always include our best rate guarantee."
+              : "Private outings curated with local hosts. Rates cover your party and times confirm on arrival."}
           </p>
         </div>
       </section>
@@ -560,17 +578,21 @@ export function Collection({ kind }) {
             <span>
               {isOffer ? "Stay length" : "Duration"}
               <strong>
-                {isOffer ? "Minimum " + item.min + " nights" : item.time}
+                {isOffer ? "Minimum " + (item.min || 2) + " nights" : item.time}
               </strong>
             </span>
             <span>
               {isOffer ? "Privilege" : "Rate"}
               <strong>
-                {isOffer ? "Included in reservation" : formatRate(item.price)}
+                {isOffer
+                  ? item.discount
+                    ? `${Math.round(item.discount * 100)}% off`
+                    : "Included in reservation"
+                  : formatMoney(item.price || 0, hotel.currency || "SAR", "en")}
               </strong>
             </span>
             <span>
-              Availability<strong>All cabins &amp; suites</strong>
+              Availability<strong>All suites &amp; rooms</strong>
             </span>
             <span>
               Reference
@@ -586,7 +608,10 @@ export function Collection({ kind }) {
               <div className="ed-actions">
                 <Action
                   to={
-                    "/reservations?" + (isOffer ? "offer" : "add") + "=" + item.id
+                    `${base}/reservations?` +
+                    (isOffer ? "offer" : "add") +
+                    "=" +
+                    item.id
                   }
                 >
                   {isOffer ? "Choose this offer" : "Include in stay"}
@@ -595,7 +620,7 @@ export function Collection({ kind }) {
               </div>
             </div>
             <div className="ed-s2-hero">
-              <Photo id={item.pic} eager={i === 0} />
+              <Photo id={item.pic || "trip-0"} eager={i === 0} />
             </div>
           </div>
         </section>
@@ -605,6 +630,8 @@ export function Collection({ kind }) {
 }
 
 export function Index({ journal = false }) {
+  const hotel = useActiveHotel();
+  const base = hotel.baseUrl || `/${hotel.slug}`;
   const items = journal ? articles : guides;
   const [hovered, setHovered] = useState(items[0].url);
   const preview = items.find((a) => a.url === hovered) || items[0];
@@ -614,20 +641,20 @@ export function Index({ journal = false }) {
       <div className="ed-dir">
         <aside className="ed-dir-rail">
           <div>
-            <div className="ed-folio">KALDRA</div>
+            <div className="ed-folio">{hotel.name}</div>
             <div className="ed-folio">
-              {journal ? "Field Notes" : "Across Sognefjord"}
+              {journal ? "Field Notes" : hotel.location}
             </div>
           </div>
           <div className="ed-copy">
             <p>
               {journal
-                ? "Seasonal dispatches, boathouse logs and quiet weather notes gathered along the Aurland headland and birch woods."
-                : "Four routes from our timber pier: a twelfth-century stave church, a steep mountain railway, narrow granite fjords and village cobblers."}
+                ? "Seasonal dispatches, property journals and quiet local notes gathered across the grounds."
+                : "Curated routes departing directly from our reception and private guides."}
             </p>
           </div>
           {preview && (
-            <Link to={preview.url} className="ed-dir-preview">
+            <Link to={`${base}${preview.url}`} className="ed-dir-preview">
               <Photo key={preview.url} id={preview.pic} alt={preview.title} eager />
               <figcaption>
                 {preview.line} — {preview.title}
@@ -638,11 +665,11 @@ export function Index({ journal = false }) {
 
         <section
           className="ed-dir-list"
-          aria-label={journal ? "Field notes" : "Fjord guides"}
+          aria-label={journal ? "Field notes" : "Local guides"}
         >
           {items.map((a, i) => (
             <Link
-              to={a.url}
+              to={`${base}${a.url}`}
               key={a.url}
               className="ed-dir-row"
               onMouseEnter={() => setHovered(a.url)}
@@ -662,6 +689,8 @@ export function Index({ journal = false }) {
 }
 
 export function Article({ a, items }) {
+  const hotel = useActiveHotel();
+  const base = hotel.baseUrl || `/${hotel.slug}`;
   const index = items.indexOf(a);
   if (items === articles) return <Letter a={a} index={index} />;
   const next = items[(index + 1) % items.length],
@@ -672,7 +701,7 @@ export function Article({ a, items }) {
       <section className="ed-band">
         <div className="ed-s2-head">
           <div className="ed-folio-sm">
-            <Link to={path}>{routes[path]}</Link>
+            <Link to={`${base}${path}`}>{routes[path]}</Link>
           </div>
           <div className="ed-s2-title">
             <h1 className="ed-display">{a.title}</h1>
@@ -685,10 +714,10 @@ export function Article({ a, items }) {
             Route<strong>{a.line}</strong>
           </span>
           <span>
-            Region<strong>Aurland &amp; Sognefjord</strong>
+            Region<strong>{hotel.location}</strong>
           </span>
           <span>
-            Departure<strong>From KALDRA Pier</strong>
+            Departure<strong>{hotel.name}</strong>
           </span>
           <span>
             Guide
@@ -705,7 +734,7 @@ export function Article({ a, items }) {
             ))}
             <div className="ed-actions">
               <Save id={a.slug} />
-              <Action to={next.url}>Next · {next.title}</Action>
+              <Action to={`${base}${next.url}`}>Next · {next.title}</Action>
             </div>
           </div>
           <div className="ed-s2-hero">
@@ -869,6 +898,8 @@ export function Gallery() {
 }
 
 export function Contact() {
+  const hotel = useActiveHotel();
+  const base = hotel.baseUrl || `/${hotel.slug}`;
   const [draft, set] = useState("");
   return (
     <div className="ed-page">
@@ -887,16 +918,16 @@ export function Contact() {
 
         <div className="ed-meta">
           <span>
-            Address<strong>Fjordvegen 14</strong>
+            Property<strong>{hotel.name}</strong>
           </span>
           <span>
-            Village<strong>5745 Aurland · Norway</strong>
+            Location<strong>{hotel.location}</strong>
           </span>
           <span>
-            Lodge<strong>hei@kaldra-fjord.example</strong>
+            Reception<strong>{hotel.contactEmail || "concierge@hotelbooking.app"}</strong>
           </span>
           <span>
-            Stays<strong>stays@kaldra-fjord.example</strong>
+            Phone<strong>{hotel.contactPhone || "+966 14 884 0200"}</strong>
           </span>
         </div>
 
@@ -904,23 +935,20 @@ export function Contact() {
           <div className="ed-contact-info ed-copy">
             <div>
               <p>
-                Coming by rail from Bergen or Oslo, transfer at Myrdal onto the
-                Flåm railway to the fjord pier. Share your carriage arrival and
-                Torstein will meet you directly by wooden launch or electric
-                car.
+                Share your arrival flight or transfer details with reception so
+                our host can welcome you smoothly at {hotel.name}.
               </p>
             </div>
             <div>
               <p>
-                Check-in opens from 3 pm; keys return by 11 am. Leave your packs
-                by the hearth if you would like one last morning sauna and
-                plunge.
+                Check-in opens from {hotel.checkInTime || "15:00"}; keys return
+                by {hotel.checkOutTime || "12:00"}.
               </p>
               <div className="ed-actions">
-                <Action to="/map">Estate atlas</Action>
+                <Action to={`${base}/map`}>Estate atlas</Action>
               </div>
             </div>
-            <Photo id="trip-3" alt="Boardwalk approach to KALDRA lodge above Aurlandsfjord" />
+            <Photo id={hotel.heroPhotoId || "trip-3"} alt={hotel.name} />
           </div>
 
           <form
@@ -985,6 +1013,8 @@ export function Contact() {
 }
 
 function Letter({ a, index }) {
+  const hotel = useActiveHotel();
+  const base = hotel.baseUrl || `/${hotel.slug}`;
   const [b, c, d, e] = a.body,
     next = articles[(index + 1) % articles.length];
   const photos = [
@@ -1002,7 +1032,7 @@ function Letter({ a, index }) {
       <section className="ed-band">
         <div className="ed-s2-head">
           <div className="ed-folio-sm">
-            <Link to="/journal">Field Notes</Link>
+            <Link to={`${base}/journal`}>Field Notes</Link>
             <br />
             {a.line}
           </div>
@@ -1023,10 +1053,10 @@ function Letter({ a, index }) {
             </strong>
           </span>
           <span>
-            Setting<strong>KALDRA Lodge</strong>
+            Setting<strong>{hotel.name}</strong>
           </span>
           <span>
-            Archive<strong>Aurland · Sognefjord</strong>
+            Archive<strong>{hotel.location}</strong>
           </span>
         </div>
 
@@ -1054,7 +1084,7 @@ function Letter({ a, index }) {
           <div className="ed-s3-col2 ed-copy">
             <p>{e}</p>
             <p className="script" style={{ marginTop: 18 }}>
-              {index === 0 ? "Yours, Astrid" : "Aurland, Sognefjord"}
+              {hotel.location}
             </p>
           </div>
         </div>
@@ -1064,7 +1094,7 @@ function Letter({ a, index }) {
             <p className="ed-lead">{d}</p>
           </div>
           <div className="ed-s3-square">
-            <Link to={next.url} className="ed-dir-preview">
+            <Link to={`${base}${next.url}`} className="ed-dir-preview">
               <Photo id={next.pic} alt={next.title} />
               <figcaption>
                 Next · {num(((index + 1) % articles.length) + 1)} {next.title}
