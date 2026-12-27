@@ -8,9 +8,10 @@ import { useActiveHotel, usePlatform } from "./PlatformContext";
 import { useI18n } from "./i18n";
 import {
   computeHotelStay,
-  formatMoney,
   todayInTimezone,
 } from "./hotelEngine";
+import { formatGuestMoney, resolveEffectiveDisplayCurrency } from "./currencyEngine";
+import { CurrencySwitcherWidget } from "./components/CurrencySwitcherWidget";
 
 const DAYS_AR = ["ن", "ث", "ر", "خ", "ج", "س", "ح"];
 const DAYS_EN = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -134,7 +135,7 @@ function Counter({ label, value, min, limit, set }) {
 
 export function Booking() {
   const hotel = useActiveHotel();
-  const { user, checkAvailability, createBooking } = usePlatform();
+  const { user, checkAvailability, createBooking, displayCurrency } = usePlatform();
   const { lang, t, tField } = useI18n();
   const hotelToday = todayInTimezone(hotel.timezone || "Asia/Riyadh");
   const [q, change] = useSearchParams();
@@ -320,7 +321,8 @@ export function Booking() {
 
   const order = room ? [room, ...options.filter((r) => r !== room)] : options;
   const hotelName = tField(hotel, "name");
-  const money = (v) => formatMoney(v, hotel.currency, lang);
+  const activeCurrency = resolveEffectiveDisplayCurrency(displayCurrency, hotel.currency);
+  const money = (v) => formatGuestMoney(v, hotel.currency, displayCurrency, lang);
   const base = hotel.baseUrl;
   const partyLabel = `${adults} ${t("adults")}${kids ? ` · ${kids} ${t("children")}` : ""}`;
 
@@ -367,8 +369,12 @@ export function Booking() {
         </span>
         <span>
           {t("grandTotalLabel")}
-          <strong>{total ? money(total) : hotel.currency}</strong>
+          <strong>{total ? money(total) : activeCurrency}</strong>
         </span>
+      </div>
+
+      <div style={{ margin: "14px 0 6px" }}>
+        <CurrencySwitcherWidget hotelCurrency={hotel.currency} compact />
       </div>
 
       {stage < 4 && (

@@ -3353,5 +3353,305 @@ html[data-appearance="transparent"] .is-negative {
   }
 }
 
+/* ==========================================================================
+   GUEST CURRENCY EXCHANGE RATE SWITCHER WIDGET (SAR / AED / USD / EUR)
+   ========================================================================== */
+
+.hb-fx-band {
+  padding-top: 22px !important;
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+}
+
+.hb-fx-widget {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+html[data-appearance="transparent"] .hb-fx-widget {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.hb-fx-widget.is-compact {
+  padding: 10px 14px;
+  gap: 0;
+}
+
+.hb-fx-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+
+.hb-fx-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hb-fx-note {
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.hb-fx-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hb-fx-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.hb-fx-btn:hover {
+  border-color: var(--brand, var(--ink));
+}
+
+.hb-fx-btn.is-active {
+  background: var(--brand, var(--ink));
+  border-color: var(--brand, var(--ink));
+  color: var(--on-accent, #faf7ef);
+}
+
+.hb-fx-code {
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.hb-fx-sym {
+  opacity: 0.85;
+  font-size: 11px;
+}
+
+.hb-fx-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 12px;
+}
+
+.hb-fx-rate-readout strong,
+.hb-fx-sample strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.hb-fx-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+.hb-fx-pairs span {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+}
+
+.hb-fx-pairs span.is-current {
+  border-color: var(--brand, var(--ink));
+  opacity: 1;
+  font-weight: 650;
+}
+
+/* ==========================================================================
+   RECHARTS OCCUPANCY & REVENUE VISUAL ANALYTICS (INTERNAL ACCOUNTING WORKSPACE)
+   ========================================================================== */
+
+.hb-erp-analytics {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hb-erp-analytics-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.hb-erp-chart-heading {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.hb-recharts-wrap {
+  width: 100%;
+  min-width: 0;
+  margin-top: 12px;
+}
+
+.hb-recharts-tooltip {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  font-size: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  min-width: 195px;
+}
+
+.hb-recharts-tooltip-title {
+  font-weight: 650;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
+
+.hb-recharts-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  margin: 3px 0;
+}
+
+.hb-recharts-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.hb-recharts-tooltip-foot {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  opacity: 0.82;
+}
+
+.hb-erp-chart-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+}
+
+.hb-erp-chart-toggle button {
+  padding: 5px 11px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hb-erp-chart-toggle button[aria-pressed="true"] {
+  background: var(--brand, var(--ink));
+  color: var(--on-accent, #faf7ef);
+  font-weight: 600;
+}
+
+.hb-erp-pie-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.hb-erp-pie-canvas {
+  width: 100%;
+  height: 210px;
+}
+
+.hb-erp-pie-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hb-erp-pie-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+}
+
+.hb-erp-pie-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.hb-erp-pie-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hb-erp-pie-label i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.hb-erp-pie-label code {
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.hb-erp-pie-val {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.hb-erp-pie-val small {
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+@media (max-width: 960px) {
+  .hb-erp-analytics-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hb-erp-pie-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .hb-erp-analytics-kpis {
+    grid-template-columns: 1fr;
+  }
+  .hb-fx-widget {
+    padding: 14px;
+  }
+  .hb-fx-btn {
+    padding: 7px 10px;
+  }
+}
+
+
 
 

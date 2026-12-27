@@ -372,6 +372,29 @@ const DICT: Record<LangCode, Record<string, string>> = {
     copyHostBtn: 'نسخ النطاق',
     openSubdomainBtn: 'فتح',
 
+    // Currency Exchange Rate Switcher
+    fxWidgetKicker: 'محوّل العملات وأسعار الصرف المباشرة',
+    fxDisplayCurrency: 'عملة العرض',
+    fxReferenceNote: 'أسعار صرف مرجعية · التحصيل النهائي بعملة الفندق ({base})',
+    fxNativeBilling: 'تُعرض الأسعار بعملة الفندق الأساسية ({base})',
+    fxRateLabel: 'سعر الصرف',
+    fxFromNightly: 'ابتداءً من / الليلة',
+
+    // Recharts Hospitality Occupancy & Revenue Analytics
+    erpAnalyticsTitle: 'التحليلات البصرية للإشغال والإيرادات (Recharts)',
+    erpAnalyticsSubtitle: 'معدل الإشغال الشهري، متوسط السعر اليومي (ADR)، العائد لكل غرفة متاحة (RevPAR)، ومزيج الإيرادات',
+    erpKpiOccupancy: 'متوسط معدل الإشغال',
+    erpKpiAdr: 'متوسط السعر اليومي (ADR)',
+    erpKpiRevpar: 'العائد لكل غرفة متاحة (RevPAR)',
+    erpKpiRoomNights: 'الليالي المشغولة / المتاحة',
+    erpChartRevOcc: 'الإيرادات والمصروفات مقابل نسبة الإشغال الشهري (%)',
+    erpChartOccTrend: 'منحنى نسبة الإشغال الشهري (%)',
+    erpChartAdrRevpar: 'مقارنة متوسط السعر (ADR) والعائد لكل غرفة (RevPAR)',
+    erpChartDeptMix: 'توزيع الإيرادات حسب الأقسام (USALI)',
+    erpPeakMonth: 'ذروة الإشغال',
+    erpToggleOccView: 'نسبة الإشغال %',
+    erpToggleAdrView: 'ADR مقابل RevPAR',
+
     // Hospitality Accounting / ERP System
     erpTitle: 'النظام المحاسبي الفندقي المتكامل (USALI ERP)',
     erpSubtitle: 'دفاتر أستاذ معزولة لكل فندق · قيد مزدوج · ميزانيات سنوية · ضريبة القيمة المضافة · تقارير مالية',
@@ -833,6 +856,29 @@ const DICT: Record<LangCode, Record<string, string>> = {
     erpInternalEnvBadge: 'Internal Workspace Environment · Finance & Management Only',
     copyHostBtn: 'Copy host',
     openSubdomainBtn: 'Open',
+
+    // Currency Exchange Rate Switcher
+    fxWidgetKicker: 'Guest Currency & Exchange Rate Switcher',
+    fxDisplayCurrency: 'Display Currency',
+    fxReferenceNote: 'Reference FX rates · Final settlement billed in {base}',
+    fxNativeBilling: 'Showing property native billing currency ({base})',
+    fxRateLabel: 'Exchange Rate',
+    fxFromNightly: 'From / Night',
+
+    // Recharts Hospitality Occupancy & Revenue Analytics
+    erpAnalyticsTitle: 'Occupancy & Revenue Visual Analytics',
+    erpAnalyticsSubtitle: 'Monthly occupancy rate %, Average Daily Rate (ADR), RevPAR, budget variance, and USALI revenue mix',
+    erpKpiOccupancy: 'Avg Occupancy Rate',
+    erpKpiAdr: 'Average Daily Rate (ADR)',
+    erpKpiRevpar: 'RevPAR',
+    erpKpiRoomNights: 'Occupied / Available Nights',
+    erpChartRevOcc: 'Monthly Revenue, Expenses & Occupancy Rate (%)',
+    erpChartOccTrend: 'Monthly Occupancy Rate Trend (%)',
+    erpChartAdrRevpar: 'ADR vs. RevPAR Performance',
+    erpChartDeptMix: 'USALI Departmental Revenue Mix',
+    erpPeakMonth: 'Peak Occupancy',
+    erpToggleOccView: 'Occupancy %',
+    erpToggleAdrView: 'ADR vs RevPAR',
 
     // Hospitality Accounting / ERP System
     erpTitle: 'Hospitality Accounting & ERP (USALI)',

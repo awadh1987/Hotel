@@ -3,14 +3,14 @@ import { usePlatform } from "../../PlatformContext";
 import { useI18n } from "../../i18n";
 import { formatMoney } from "../../hotelEngine";
 import {
-  MONTH_LABELS_AR,
-  MONTH_LABELS_EN,
   computeBalanceSheet,
   computeBudgetVsActual,
+  computeHospitalityAnalytics,
   computeProfitAndLoss,
   computeTrialBalance,
   computeVatSummary,
 } from "../../accountingEngine";
+import { OccupancyRevenueAnalytics } from "./OccupancyRevenueAnalytics";
 import { TransactionsManager } from "./TransactionsManager";
 import { AnnualBudgetsTab } from "./AnnualBudgetsTab";
 import { GeneralLedgerTab } from "./GeneralLedgerTab";
@@ -29,6 +29,7 @@ export function AccountingErpWorkspace({ hotel }) {
     saveAnnualBudgets,
     toggleFiscalPeriod,
     syncHotelBookingsToLedger,
+    localBookings,
   } = usePlatform();
   const { lang, t, tField } = useI18n();
 
@@ -87,6 +88,17 @@ export function AccountingErpWorkspace({ hotel }) {
       (tx) => tx.kind === "expense" && tx.status === "pending_approval",
     );
     const cashBalance = balanceSheet.cashAndBank || 0;
+    const tenantBookings = (localBookings || []).filter(
+      (b) => b.hotelSlug === hotel?.slug,
+    );
+    const analytics = computeHospitalityAnalytics({
+      hotel,
+      entries,
+      pnl,
+      budgetReport,
+      bookings: tenantBookings,
+      fiscalYear,
+    });
     return {
       pnl,
       balanceSheet,
@@ -95,8 +107,9 @@ export function AccountingErpWorkspace({ hotel }) {
       budgetReport,
       pendingExpenses,
       cashBalance,
+      analytics,
     };
-  }, [bundle, fiscalYear]);
+  }, [bundle, fiscalYear, hotel, localBookings]);
 
   async function handleSyncBookings() {
     setSyncing(true);
@@ -132,17 +145,6 @@ export function AccountingErpWorkspace({ hotel }) {
     ["reports", t("erpTabReports")],
     ["policies", t("erpTabPolicies")],
   ];
-
-  const monthNames = lang === "ar" ? MONTH_LABELS_AR : MONTH_LABELS_EN;
-  const maxMonthVal = useMemo(() => {
-    if (!computed) return 1;
-    const all = [
-      ...computed.pnl.monthlyRevenue,
-      ...computed.pnl.monthlyExpenses,
-      ...computed.budgetReport.monthlyBudgetRevenue,
-    ];
-    return Math.max(100, ...all);
-  }, [computed]);
 
   return (
     <div className="hb-erp-workspace" data-testid="accounting-erp-workspace">
@@ -296,61 +298,12 @@ export function AccountingErpWorkspace({ hotel }) {
                 </div>
               </div>
 
-              {/* 12-Month Performance Chart */}
-              <section className="hb-share-box hb-erp-chart-box">
-                <div className="hb-section-bar">
-                  <span className="label">{t("erpMonthlyChartTitle")}</span>
-                  <div className="hb-erp-legend">
-                    <span>
-                      <i className="leg-rev" />
-                      {lang === "ar" ? "الإيرادات الفعلية" : "Actual Revenue"}
-                    </span>
-                    <span>
-                      <i className="leg-exp" />
-                      {lang === "ar" ? "المصروفات الفعلية" : "Actual Expenses"}
-                    </span>
-                    <span>
-                      <i className="leg-bud" />
-                      {lang === "ar" ? "ميزانية الإيراد" : "Revenue Budget"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="hb-erp-bars" dir="ltr">
-                  {monthNames.map((label, mIdx) => {
-                    const rev = computed.pnl.monthlyRevenue[mIdx] || 0;
-                    const exp = computed.pnl.monthlyExpenses[mIdx] || 0;
-                    const bud =
-                      computed.budgetReport.monthlyBudgetRevenue[mIdx] || 0;
-                    const revH = Math.max(3, Math.round((rev / maxMonthVal) * 100));
-                    const expH = Math.max(3, Math.round((exp / maxMonthVal) * 100));
-                    const budH = Math.max(2, Math.round((bud / maxMonthVal) * 100));
-                    return (
-                      <div
-                        key={mIdx}
-                        className="hb-erp-bar-col"
-                        title={`${label}: Rev ${money(rev)} | Exp ${money(exp)} | Budget ${money(bud)}`}
-                      >
-                        <div className="hb-erp-bar-track">
-                          <span
-                            className="hb-erp-bar-bud"
-                            style={{ height: `${budH}%` }}
-                          />
-                          <span
-                            className="hb-erp-bar-rev"
-                            style={{ height: `${revH}%` }}
-                          />
-                          <span
-                            className="hb-erp-bar-exp"
-                            style={{ height: `${expH}%` }}
-                          />
-                        </div>
-                        <small>{label}</small>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+              {/* Interactive Recharts Occupancy & Revenue Visual Analytics */}
+              <OccupancyRevenueAnalytics
+                hotel={hotel}
+                analytics={computed.analytics}
+                fiscalYear={fiscalYear}
+              />
 
               {/* Pending Expense Approvals & Quick USALI Snapshot */}
               <div className="hb-erp-split-grid">

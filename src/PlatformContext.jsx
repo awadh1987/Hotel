@@ -34,10 +34,13 @@ import {
   validateJournalLines,
 } from "./accountingEngine";
 
+import { isSupportedDisplayCurrency } from "./currencyEngine";
+
 const LOCAL_HOTELS_KEY = "hotelbooking.customHotels.v2";
 const LOCAL_BOOKINGS_KEY = "hotelbooking.bookings.v2";
 const LOCAL_ACCOUNTING_PREFIX = "hotelbooking.erp.v1.";
 const PLATFORM_APPEARANCE_KEY = "hotelbooking.platformAppearance.v1";
+const DISPLAY_CURRENCY_KEY = "hotelbooking.displayCurrency.v1";
 
 function readStorage(key, fallback) {
   try {
@@ -172,6 +175,10 @@ export function PlatformProvider({ children }) {
     const saved = readStorage(PLATFORM_APPEARANCE_KEY, "light");
     return saved === "dark" || saved === "transparent" ? saved : "light";
   });
+  const [displayCurrency, setDisplayCurrencyState] = useState(() => {
+    const saved = readStorage(DISPLAY_CURRENCY_KEY, null);
+    return isSupportedDisplayCurrency(saved) ? saved : null;
+  });
   const [loadingHotels, setLoadingHotels] = useState(true);
   const [authNotice, setAuthNotice] = useState("");
 
@@ -179,6 +186,12 @@ export function PlatformProvider({ children }) {
     const next = mode === "dark" || mode === "transparent" ? mode : "light";
     setPlatformAppearanceState(next);
     writeStorage(PLATFORM_APPEARANCE_KEY, next);
+  }, []);
+
+  const setDisplayCurrency = useCallback((code) => {
+    const next = isSupportedDisplayCurrency(code) ? code : null;
+    setDisplayCurrencyState(next);
+    writeStorage(DISPLAY_CURRENCY_KEY, next);
   }, []);
 
   useEffect(() => {
@@ -1179,6 +1192,8 @@ export function PlatformProvider({ children }) {
       refreshHotels,
       platformAppearance,
       setPlatformAppearance,
+      displayCurrency,
+      setDisplayCurrency,
     }),
     [
       user,
@@ -1213,6 +1228,8 @@ export function PlatformProvider({ children }) {
       refreshHotels,
       platformAppearance,
       setPlatformAppearance,
+      displayCurrency,
+      setDisplayCurrency,
     ],
   );
 

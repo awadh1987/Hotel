@@ -177,3 +177,41 @@ test('buildAccountingCsv neutralizes formula injection prefixes', () => {
   );
   assert.ok(csv.includes("'=HYPERLINK"));
 });
+
+test('computeHospitalityAnalytics calculates 12-month occupancy %, ADR, RevPAR, and revenue mix', async () => {
+  const { computeHospitalityAnalytics } = await import('./accountingEngine.ts');
+  const hotel = {
+    slug: 'dar-alula',
+    currency: 'SAR',
+    vatPct: 15,
+    rooms: [
+      { rate: 1650, units: 2 },
+      { rate: 2100, units: 2 },
+      { rate: 2900, units: 2 },
+    ],
+  };
+  const bundle = buildSeedAccountingBundle(hotel, 2026);
+  const pnl = computeProfitAndLoss(bundle.accounts, bundle.journalEntries, 2026);
+  const budgetReport = computeBudgetVsActual(
+    bundle.budgets,
+    bundle.journalEntries,
+    bundle.accounts,
+    2026,
+  );
+  const analytics = computeHospitalityAnalytics({
+    hotel,
+    entries: bundle.journalEntries,
+    pnl,
+    budgetReport,
+    fiscalYear: 2026,
+  });
+
+  assert.equal(analytics.monthlySeries.length, 12);
+  assert.equal(analytics.totalUnits, 6);
+  assert.ok(analytics.summary.avgOccupancyPct > 0 && analytics.summary.avgOccupancyPct <= 100);
+  assert.ok(analytics.summary.avgAdr > 0);
+  assert.ok(analytics.summary.avgRevpar > 0);
+  assert.ok(analytics.departmentMix.length >= 2);
+  const totalShare = analytics.departmentMix.reduce((s, d) => s + d.sharePct, 0);
+  assert.ok(Math.abs(totalShare - 100) <= 0.5);
+});

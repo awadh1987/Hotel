@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useActiveHotel } from "./PlatformContext";
+import { useActiveHotel, usePlatform } from "./PlatformContext";
 import { useI18n } from "./i18n";
 import {
   buildTenantDomainHierarchy,
-  formatMoney,
   todayInTimezone,
 } from "./hotelEngine";
+import { formatGuestMoney } from "./currencyEngine";
+import { CurrencySwitcherWidget } from "./components/CurrencySwitcherWidget";
 import { mediaOf } from "./media";
 import { plus } from "./stay";
 import { Photo, Action, Controls, num } from "./ui";
@@ -83,9 +84,12 @@ function HeroSlideshow({ hotel, hotelName, hotelLocation, showControls = true })
 
 export function HotelStorefront() {
   const hotel = useActiveHotel();
+  const { displayCurrency } = usePlatform();
   const { lang, t, tField } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const guestMoney = (amount) =>
+    formatGuestMoney(amount, hotel.currency, displayCurrency, lang);
   const isStandalone =
     Boolean(hotel.isStandaloneRoute) ||
     searchParams.get("standalone") === "1" ||
@@ -244,6 +248,14 @@ export function HotelStorefront() {
         </div>
       )}
 
+      {/* Guest Currency Exchange Rate Switcher & Quick Availability Bar */}
+      <section className="ed-band hb-fx-band">
+        <CurrencySwitcherWidget
+          hotelCurrency={hotel.currency}
+          sampleRate={lowestRate}
+        />
+      </section>
+
       {/* Inline Quick Direct Availability Bar */}
       {landing.showQuickBar !== false && (
         <section className="ed-band hb-quickbar-wrap" aria-label={t("checkAvailability")}>
@@ -298,8 +310,8 @@ export function HotelStorefront() {
           <div className="ed-meta">
             <span>
               {t("nightlyRates")}
-              <strong>
-                {t("cardFrom")} {formatMoney(lowestRate, hotel.currency, lang)}
+              <strong data-testid="storefront-lowest-rate">
+                {t("cardFrom")} {guestMoney(lowestRate)}
               </strong>
             </span>
             <span>
@@ -396,8 +408,8 @@ export function HotelStorefront() {
                           ? ` · ${t("mediaPhotosCount", { count: photoCount })}`
                           : ""}
                       </span>
-                      <span className="hb-sf-rate">
-                        {t("cardFrom")} {formatMoney(r.rate, hotel.currency, lang)}
+                      <span className="hb-sf-rate" data-testid={`room-rate-${r.slug}`}>
+                        {t("cardFrom")} {guestMoney(r.rate)}
                       </span>
                     </div>
                     <h3>
@@ -450,7 +462,7 @@ export function HotelStorefront() {
                     <span className="label">
                       {time} ·{" "}
                       {x.price > 0
-                        ? formatMoney(x.price, hotel.currency, lang)
+                        ? guestMoney(x.price)
                         : t("complimentary")}
                     </span>
                     <h3>{title}</h3>

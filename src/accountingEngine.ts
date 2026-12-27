@@ -1293,3 +1293,206 @@ export function buildSeedAccountingBundle(
     periods,
   };
 }
+
+export interface MonthlyHospitalityMetric {
+  monthIndex: number;
+  monthEn: string;
+  monthAr: string;
+  availableRoomNights: number;
+  occupiedRoomNights: number;
+  occupancyPct: number;
+  roomRevenue: number;
+  totalRevenue: number;
+  expenses: number;
+  budgetRevenue: number;
+  netIncome: number;
+  adr: number;
+  revpar: number;
+}
+
+export interface DepartmentRevenueSlice {
+  code: string;
+  name: string;
+  nameAr: string;
+  amount: number;
+  sharePct: number;
+}
+
+export interface HospitalityAnalyticsReport {
+  fiscalYear: number;
+  totalUnits: number;
+  monthlySeries: MonthlyHospitalityMetric[];
+  departmentMix: DepartmentRevenueSlice[];
+  summary: {
+    avgOccupancyPct: number;
+    avgAdr: number;
+    avgRevpar: number;
+    totalAvailableNights: number;
+    totalOccupiedNights: number;
+    peakMonthEn: string;
+    peakMonthAr: string;
+    peakOccupancyPct: number;
+    totalRevenue: number;
+    budgetAttainmentPct: number;
+  };
+}
+
+export function computeHospitalityAnalytics(params: {
+  hotel: { rooms?: Array<{ rate?: number; units?: number }> } | null | undefined;
+  entries: JournalEntryRecord[];
+  pnl: ProfitAndLossSummary;
+  budgetReport: {
+    totalRevenueBudget: number;
+    monthlyBudgetRevenue: number[];
+  };
+  bookings?: Array<{
+    checkIn?: string;
+    nights?: number;
+    status?: string;
+  }>;
+  fiscalYear: number;
+}): HospitalityAnalyticsReport {
+  const { hotel, entries, pnl, budgetReport, bookings = [], fiscalYear } = params;
+  const rooms = Array.isArray(hotel?.rooms) ? hotel!.rooms! : [];
+
+  const totalUnits = Math.max(
+    4,
+    rooms.reduce((sum, r) => sum + Math.max(1, Number(r?.units) || 2), 0),
+  );
+  const avgListRate = Math.max(
+    150,
+    rooms.length > 0
+      ? Math.round(
+          rooms.reduce((sum, r) => sum + Math.max(100, Number(r?.rate) || 950), 0) /
+            rooms.length,
+        )
+      : 950,
+  );
+
+  const monthlyRoomRev = Array(12).fill(0);
+  for (const e of entries || []) {
+    if (e.status !== 'posted' || e.fiscalYear !== fiscalYear) continue;
+    const mIdx = Math.max(0, Math.min(11, Number(String(e.entryDate || '').slice(5, 7)) - 1));
+    for (const line of e.lines || []) {
+      if (line.accountCode === '4000') {
+        monthlyRoomRev[mIdx] += (Number(line.credit) || 0) - (Number(line.debit) || 0);
+      }
+    }
+  }
+
+  const bookedNightsByMonth = Array(12).fill(0);
+  for (const b of bookings || []) {
+    if (!b?.checkIn || b.status === 'cancelled' || b.status === 'expired') continue;
+    const yr = Number(String(b.checkIn).slice(0, 4));
+    if (yr !== fiscalYear) continue;
+    const mIdx = Math.max(0, Math.min(11, Number(String(b.checkIn).slice(5, 7)) - 1));
+    bookedNightsByMonth[mIdx] += Math.max(1, Number(b.nights) || 1);
+  }
+
+  let totalAvailableNights = 0;
+  let totalOccupiedNights = 0;
+  let totalRoomRevenue = 0;
+
+  const monthlySeries: MonthlyHospitalityMetric[] = Array.from({ length: 12 }, (_, mIdx) => {
+    const daysInMonth = new Date(Date.UTC(fiscalYear, mIdx + 1, 0)).getUTCDate();
+    const availableRoomNights = daysInMonth * totalUnits;
+    const totalRevenue = Math.round(pnl.monthlyRevenue[mIdx] || 0);
+    const expenses = Math.round(pnl.monthlyExpenses[mIdx] || 0);
+    const budgetRevenue = Math.round(budgetReport.monthlyBudgetRevenue[mIdx] || 0);
+    const netIncome = totalRevenue - expenses;
+    const roomRevenue =
+      monthlyRoomRev[mIdx] > 0
+        ? Math.round(monthlyRoomRev[mIdx])
+        : Math.round(totalRevenue * 0.72);
+
+    // Derive occupied room nights cleanly from posted room revenue + live reservations
+    const glImpliedNights = avgListRate > 0 ? Math.round(roomRevenue / avgListRate) : 0;
+    const rawOccupied = Math.max(bookedNightsByMonth[mIdx], glImpliedNights);
+    const occupiedRoomNights = Math.max(0, Math.min(availableRoomNights, rawOccupied));
+
+    const occupancyPct =
+      availableRoomNights > 0
+        ? Number(((occupiedRoomNights / availableRoomNights) * 100).toFixed(1))
+        : 0;
+    const adr =
+      occupiedRoomNights > 0
+        ? Math.round(roomRevenue / occupiedRoomNights)
+        : avgListRate;
+    const revpar =
+      availableRoomNights > 0 ? Math.round(roomRevenue / availableRoomNights) : 0;
+
+    totalAvailableNights += availableRoomNights;
+    totalOccupiedNights += occupiedRoomNights;
+    totalRoomRevenue += roomRevenue;
+
+    return {
+      monthIndex: mIdx,
+      monthEn: MONTH_LABELS_EN[mIdx],
+      monthAr: MONTH_LABELS_AR[mIdx],
+      availableRoomNights,
+      occupiedRoomNights,
+      occupancyPct,
+      roomRevenue,
+      totalRevenue,
+      expenses,
+      budgetRevenue,
+      netIncome,
+      adr,
+      revpar,
+    };
+  });
+
+  const revBase = Math.max(1, pnl.totalRevenue);
+  const departmentMix: DepartmentRevenueSlice[] = (pnl.revenueRows || [])
+    .filter((r) => r.netBalance > 0)
+    .map((r) => ({
+      code: r.code,
+      name: r.name,
+      nameAr: r.nameAr || r.name,
+      amount: Math.round(r.netBalance),
+      sharePct: Number(((r.netBalance / revBase) * 100).toFixed(1)),
+    }))
+    .sort((a, b) => b.amount - a.amount);
+
+  const peak = monthlySeries.reduce(
+    (best, cur) => (cur.occupancyPct > best.occupancyPct ? cur : best),
+    monthlySeries[0],
+  );
+
+  const avgOccupancyPct =
+    totalAvailableNights > 0
+      ? Number(((totalOccupiedNights / totalAvailableNights) * 100).toFixed(1))
+      : 0;
+  const avgAdr =
+    totalOccupiedNights > 0
+      ? Math.round(totalRoomRevenue / totalOccupiedNights)
+      : avgListRate;
+  const avgRevpar =
+    totalAvailableNights > 0
+      ? Math.round(totalRoomRevenue / totalAvailableNights)
+      : 0;
+  const budgetAttainmentPct =
+    budgetReport.totalRevenueBudget > 0
+      ? Number(((pnl.totalRevenue / budgetReport.totalRevenueBudget) * 100).toFixed(1))
+      : 0;
+
+  return {
+    fiscalYear,
+    totalUnits,
+    monthlySeries,
+    departmentMix,
+    summary: {
+      avgOccupancyPct,
+      avgAdr,
+      avgRevpar,
+      totalAvailableNights,
+      totalOccupiedNights,
+      peakMonthEn: peak?.monthEn || 'Dec',
+      peakMonthAr: peak?.monthAr || 'ديسمبر',
+      peakOccupancyPct: peak?.occupancyPct || 0,
+      totalRevenue: Math.round(pnl.totalRevenue),
+      budgetAttainmentPct,
+    },
+  };
+}
+
